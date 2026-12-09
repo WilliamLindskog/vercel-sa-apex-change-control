@@ -100,8 +100,11 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     const yours = list.filter(c => c.waitingOn === userId).length;
     const over = [list.length > (done ? LIMIT.doneDesk : LIMIT.desk) && "is-over-desk", list.length > (done ? LIMIT.donePhone : LIMIT.phone) && "is-over-phone"].filter(Boolean).join(" ");
     return <section key={stage.id} className={`board-col is-${stage.id} ${yours ? "has-yours" : ""} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
-      <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count" aria-label={`${list.length} ${list.length === 1 ? "case" : "cases"}`}>{list.length}</span></header>
-      {yours > 0 && <p className="board-yours">{yours} {yours === 1 ? "needs" : "need"} you</p>}
+      <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2>{/* One count per column; its marigold part is how many of them wait on you, the colour of "Your turn". */}
+        <span className={`board-count ${yours ? "has-yours" : ""}`} title={yours ? `${yours} of ${list.length} need you` : undefined}>
+          {yours > 0 && <b aria-hidden="true">{yours}</b>}<span aria-hidden="true">{list.length}</span>
+          <span className="visually-hidden">{list.length} {list.length === 1 ? "case" : "cases"}{yours ? `, ${yours} ${yours === 1 ? "needs" : "need"} you` : ""}</span>
+        </span></header>
       <div className={`board-cards ${open ? "is-open" : ""}`}>
         {list.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
         {list.length === 0 && <p className="board-empty">Nothing here</p>}
@@ -116,7 +119,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       {/* Two views of the same cases. Links, so each view has its own address to share or bookmark. */}
       <nav className="view-switch" aria-label="View">
         <Link href="/cases" aria-current={view === "board" ? "page" : undefined}>Board</Link>
-        <Link href="/cases?view=calendar" aria-current={view === "calendar" ? "page" : undefined}>Timeline</Link>
+        <Link href="/cases?view=calendar" aria-current={view === "calendar" ? "page" : undefined}>Calendar</Link>
       </nav>
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>

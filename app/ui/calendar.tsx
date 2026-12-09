@@ -11,7 +11,7 @@ const short = (time: number) => new Date(time).toLocaleDateString("en-GB", { day
 
 // Planning view of the same cases. Each row answers two questions: how long until the change takes effect,
 // and when must customer notices go out. Bars run from today to the change date, coloured by how soon it is;
-// the flag marks the last day to send notices. Same cases, same whose-turn rules and filter as the board.
+// the customer-notice deadline is written under the case name, in words, rather than drawn as a symbol. Same cases, same whose-turn rules and filter as the board.
 export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[]; userId: string; nameOf: (id?: string) => string | undefined; now: number }) {
   const [showDone, setShowDone] = useState(false);
   const open = cards.filter(c => c.stage !== "done").sort((a, b) => parse(a.deadline) - parse(b.deadline));
@@ -58,11 +58,11 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
                 <i className={`board-dot is-${card.stage}`} aria-hidden="true" />{stages.find(s => s.id === card.stage)?.label}
                 {mine ? <span className="bc-turn">Your turn</span> : card.waitingOn ? <><span className={`avatar tiny tone-${card.waitingOn}`} aria-hidden="true" />{nameOf(card.waitingOn)}</> : null}
               </span>
+              {notice !== null && <span className={`cal-notice ${noticeLate ? "is-late" : ""}`}>{noticeLate ? `Customer notice late · ${short(notice)}` : `Tell customers by ${short(notice)}`}</span>}
             </span>
             <span className="cal-track" role="cell">
               <span className={`cal-bar ${urgency}`} style={{ left: at(now), width: `calc(${at(due)} - ${at(now)})` }} title={`${daysLeft} days until the change on ${short(due)}`} />
-              {notice !== null && <span className={`cal-notice ${noticeLate ? "is-late" : ""}`} style={{ left: at(Math.max(notice, start)) }} title={`${noticeLate ? "Customer notices were due" : "Send customer notices by"} ${short(notice)} (${card.noticeDays}-day notice)`} />}
-              <span className={`cal-due ${daysLeft < 30 ? "is-soon" : ""}`} style={{ left: at(due) }}>{short(due)} | {daysLeft} d</span>
+              <span className={`cal-due ${daysLeft < 30 ? "is-soon" : ""}`} style={{ left: at(due) }}>Change {short(due)} · {daysLeft} d</span>
             </span>
           </Link>;
         })}
@@ -76,10 +76,10 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
 
     <div className="cal-foot">
       <div className="cal-legend" aria-hidden="true">
+        <strong>Bars: days until the supplier's change takes effect</strong>
         <span><i className="cal-key is-soon" />Under 30 days</span>
         <span><i className="cal-key is-near" />Under 60 days</span>
         <span><i className="cal-key is-later" />Later</span>
-        <span><i className="cal-key-notice" />Send notices by</span>
         <span><i className="cal-legend-today" />Today</span>
       </div>
       {done.length > 0 && <button className="strip-toggle" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Hide" : "Show"} {done.length} done</button>}

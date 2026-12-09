@@ -9,7 +9,7 @@ import "./board.css";
 
 export const metadata: Metadata = { title: "Supplier changes" };
 
-// One page, two views of the same cases: the board, and the timeline (?view=calendar). The frame prerenders; the cases stream in,
+// One page, two views of the same cases: the board, and the calendar (?view=calendar). The frame prerenders; the cases stream in,
 // because they depend on who you are (whose turn) and on the live workflow.
 export default function BoardPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   return <>
