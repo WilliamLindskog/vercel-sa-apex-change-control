@@ -33,15 +33,25 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   const nameOf = (id?: string) => directory.find(d => d.id === id)?.name.split(" ")[0];
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<Stage | null>(null);
-  const [notice, setNotice] = useState<{ text: string; tone: "info" | "warn" } | null>(null);
+  // A notice can carry one confirming action: the move waits until the person presses it.
+  const [notice, setNotice] = useState<{ text: string; tone: "info" | "warn"; confirm?: { label: string; run: () => void } } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
 
-  async function move(card: BoardCard, to: Stage) {
+  function move(card: BoardCard, to: Stage) {
     if (card.stage === to) return;
     const move = allowedMoves[`${card.stage}>${to}`];
     if (!move) { setNotice({ text: whyNot(card.stage, to), tone: "warn" }); return; }
     if (card.waitingOn !== user.id) { setNotice({ text: "Switch to the assigned case lead to make this move.", tone: "warn" }); return; }
+    // Sending the plan reaches people outside the case team, so a drop alone never sends it.
+    if (move.command === "route") {
+      setNotice({ text: `Send the plan for ${card.title} to Purchasing and Customer Service?`, tone: "warn", confirm: { label: "Send the plan", run: () => apply(card, move) } });
+      return;
+    }
+    apply(card, move);
+  }
+
+  async function apply(card: BoardCard, move: { command: "assess" | "route"; label: string }) {
     setPending(card.id); setNotice({ text: move.label, tone: "info" });
     try {
       const response = await fetch(`/api/cases/${card.id}/commands`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: move.command, runId: card.runId, version: card.version }) });
@@ -106,7 +116,11 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       <Bell cards={mine} now={now} />
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>
-    {notice && <p className={`board-notice is-${notice.tone}`} role="status">{notice.text}<button onClick={() => setNotice(null)} aria-label="Dismiss">×</button></p>}
+    {notice && <p className={`board-notice is-${notice.tone}`} role="status">
+      {notice.text}
+      {notice.confirm && <button className="board-notice-confirm" onClick={notice.confirm.run}>{notice.confirm.label}</button>}
+      <button onClick={() => setNotice(null)} aria-label={notice.confirm ? "Cancel" : "Dismiss"}>×</button>
+    </p>}
     {view === "calendar" ? <CalendarView cards={cards} userId={userId} nameOf={nameOf} now={now} /> :
     <div className="board-flow">
       {strip(first, false)}

@@ -51,6 +51,8 @@
 .board-notice { position: sticky; top: 72px; z-index: 4; display: flex; align-items: center; gap: 12px; width: fit-content; margin: 0 0 12px; padding: 8px 10px 8px 14px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -14px rgba(74, 50, 38, .45); font-size: 14px; }
 .board-notice.is-warn { background: var(--marigold-bg); color: var(--marigold-ink); }
 .board-notice button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 16px; line-height: 1; }
+.board-notice .board-notice-confirm { width: auto; height: 30px; padding: 0 14px; border-radius: 999px; background: var(--action); color: #fff8ef; font-size: 13.5px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.board-notice .board-notice-confirm:hover { background: var(--action-hover); }
 
 @media (max-width: 680px) {
   .board { grid-template-columns: repeat(3, 78vw); scroll-snap-type: x mandatory; }
