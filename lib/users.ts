@@ -6,8 +6,6 @@ export type Role = "Product Manager" | "Lab Manager" | "Production & Quality Con
 
 export const reviewOrder: ReviewRole[] = ["Technical", "Quality", "Regulatory"];
 export const reviewerRole: Record<ReviewRole, Role> = { Technical: "Lab Manager", Quality: "Production & Quality Control", Regulatory: "Regulatory Expert" };
-export const reviewLabel: Record<ReviewRole, string> = { Technical: "Technical assessment", Quality: "Quality assessment", Regulatory: "Regulatory assessment" };
-export const reviewFor = (role: Role) => reviewOrder.find(review => reviewerRole[review] === role) ?? null;
 
 export type User = {
   id: string;

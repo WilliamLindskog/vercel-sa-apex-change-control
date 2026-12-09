@@ -73,7 +73,6 @@ const decided = [...manual.map(r => [...r, "manual"] as const), ...workspace.map
   .map(([id, material, line, opened, decidedOn, notices, late, missing, mode]) => ({
     id, material, line, opened, decided: decidedOn, notices, late, missing, mode: mode as Mode, days: days(opened, decidedOn),
   }));
-export type DecidedCase = (typeof decided)[number];
 
 // Decided-case history for a period and product line. Same for everyone and only changes when a case is
 // decided, so it is cached and tagged; a decision event calls revalidateTag("analytics").

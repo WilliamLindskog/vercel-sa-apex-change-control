@@ -96,7 +96,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     // CSS hides the cards past the limit for the screen size; the button appears only when that hides any.
     const open = opened.includes(stage.id);
     const yours = list.filter(c => c.waitingOn === userId).length;
-    const over = [list.length > (done ? LIMIT.doneDesk : LIMIT.desk) && "is-over-desk", list.length > (done ? LIMIT.donePhone : LIMIT.phone) && "is-over-phone"].filter(Boolean).join(" ");
+    const overflow = [list.length > (done ? LIMIT.doneDesk : LIMIT.desk) && "is-over-desk", list.length > (done ? LIMIT.donePhone : LIMIT.phone) && "is-over-phone"].filter(Boolean).join(" ");
     return <section key={stage.id} className={`board-col is-${stage.id} ${yours ? "has-yours" : ""} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
       <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2>{/* One count per column; its marigold part is how many of them wait on you, the colour of "Your turn". */}
         <span className={`board-count ${yours ? "has-yours" : ""}`} title={yours ? `${yours} of ${list.length} need you` : undefined}>
@@ -106,7 +106,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       <div className={`board-cards ${open ? "is-open" : ""}`}>
         {list.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
         {list.length === 0 && <p className="board-empty">Nothing here</p>}
-        {over && <button className={`board-more ${over}`} onClick={() => setOpened(open ? opened.filter(s => s !== stage.id) : [...opened, stage.id])} aria-expanded={open}>{open ? "Show fewer" : `Show all ${list.length}`}</button>}
+        {overflow && <button className={`board-more ${overflow}`} onClick={() => setOpened(open ? opened.filter(s => s !== stage.id) : [...opened, stage.id])} aria-expanded={open}>{open ? "Show fewer" : `Show all ${list.length}`}</button>}
       </div>
     </section>;
   };
