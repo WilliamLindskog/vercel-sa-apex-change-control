@@ -9,9 +9,10 @@ const DAY = 86_400_000;
 const parse = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 const short = (time: number) => new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-// Planning view of the same cases. Each row answers two questions: how long until the change takes effect,
-// and when must customer notices go out. Bars run from today to the change date, coloured by how soon it is;
-// the customer-notice deadline is written under the case name, in words, rather than drawn as a symbol. Same cases, same whose-turn rules and filter as the board.
+// Planning view of the same cases. Each case is one bar between its two deadlines: the last day to tell
+// customers (start) and the day the supplier's change takes effect (end), both written on the bar's ends.
+// Time still left is coloured by how soon the change is; a notice deadline already missed shows red up to today.
+// Before the impact check the notice period isn't known, so only the change date shows. Same cases, same whose-turn rules and filter as the board.
 export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[]; userId: string; nameOf: (id?: string) => string | undefined; now: number }) {
   const [showDone, setShowDone] = useState(false);
   const open = cards.filter(c => c.stage !== "done").sort((a, b) => parse(a.deadline) - parse(b.deadline));
@@ -58,10 +59,14 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
                 <i className={`board-dot is-${card.stage}`} aria-hidden="true" />{stages.find(s => s.id === card.stage)?.label}
                 {mine ? <span className="bc-turn">Your turn</span> : card.waitingOn ? <><span className={`avatar tiny tone-${card.waitingOn}`} aria-hidden="true" />{nameOf(card.waitingOn)}</> : null}
               </span>
-              {notice !== null && <span className={`cal-notice ${noticeLate ? "is-late" : ""}`}>{noticeLate ? `Customer notice late · ${short(notice)}` : `Tell customers by ${short(notice)}`}</span>}
             </span>
             <span className="cal-track" role="cell">
-              <span className={`cal-bar ${urgency}`} style={{ left: at(now), width: `calc(${at(due)} - ${at(now)})` }} title={`${daysLeft} days until the change on ${short(due)}`} />
+              {noticeLate && <span className="cal-bar is-missed" style={{ left: at(notice), width: `calc(${at(now)} - ${at(notice)})` }} />}
+              {notice !== null && <span className={`cal-bar ${urgency}`} style={{ left: at(Math.max(notice, now)), width: `calc(${at(due)} - ${at(Math.max(notice, now))})` }} />}
+              {notice !== null
+                ? <span className={`cal-start ${noticeLate ? "is-late" : ""}`} style={{ left: at(notice) }}>{noticeLate ? `Notice late · ${short(notice)}` : `Tell customers by ${short(notice)}`}</span>
+                : <span className="cal-start is-unknown" style={{ left: at(due) }}>Notice date after impact check</span>}
+              <span className={`cal-end ${urgency}`} style={{ left: at(due) }} aria-hidden="true" />
               <span className={`cal-due ${daysLeft < 30 ? "is-soon" : ""}`} style={{ left: at(due) }}>Change {short(due)} · {daysLeft} d</span>
             </span>
           </Link>;
@@ -76,10 +81,11 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
 
     <div className="cal-foot">
       <div className="cal-legend" aria-hidden="true">
-        <strong>Bars: days until the supplier's change takes effect</strong>
-        <span><i className="cal-key is-soon" />Under 30 days</span>
+        <strong>Each bar: tell customers by → change takes effect.</strong>
+        <span><i className="cal-key is-soon" />Change in under 30 days</span>
         <span><i className="cal-key is-near" />Under 60 days</span>
         <span><i className="cal-key is-later" />Later</span>
+        <span><i className="cal-key is-missed" />Notice deadline missed</span>
         <span><i className="cal-legend-today" />Today</span>
       </div>
       {done.length > 0 && <button className="strip-toggle" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Hide" : "Show"} {done.length} done</button>}
