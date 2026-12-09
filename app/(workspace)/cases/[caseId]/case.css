@@ -250,9 +250,6 @@ button.as-row:hover { background: var(--ground); }
 .as-how[open] summary::before { transform: rotate(90deg); }
 .as-how-body { display: grid; gap: 16px; margin-top: 14px; }
 .as-fixes { display: grid; gap: 4px; padding-left: 18px; color: var(--ink-2); font-size: 13px; list-style: disc; }
-.as-history { display: grid; gap: 5px; }
-.as-history li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 13px; }
-.as-history time { color: var(--ink-3); }
 @media (max-width: 680px) {
   .as-row { grid-template-columns: 1fr auto; }
   .as-row .as-notice, .as-row .as-records, .as-row.is-head span:nth-child(n+3) { display: none; }
@@ -267,3 +264,17 @@ button.as-row:hover { background: var(--ground); }
 
 /* The result was produced under another demo scenario than the one now chosen */
 .as-stale { padding: 8px 12px; border-radius: 10px; background: var(--marigold-bg); color: var(--marigold-ink); font-size: 13px; }
+
+/* Case history: the full record, newest first. A reset is a marked line, not a gap. */
+.cw-history { margin-top: 20px; padding: 14px 22px; border-radius: var(--radius); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.cw-history summary { display: flex; align-items: baseline; gap: 10px; min-height: 24px; cursor: pointer; font: 500 18px/1.3 var(--serif); }
+.cw-history summary span { color: var(--ink-2); font: 500 13px/1 var(--sans, inherit); }
+.cw-history ol { display: grid; gap: 8px; margin-top: 12px; }
+.cw-history li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: 13.5px; line-height: 1.45; }
+.cw-history time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cw-history li.is-reset { margin-block: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--marigold) 14%, var(--surface)); font-weight: 600; }
+@media (max-width: 680px) { .cw-history li { grid-template-columns: 1fr; gap: 0; } }
+.cw-history summary { list-style: none; }
+.cw-history summary::-webkit-details-marker { display: none; }
+.cw-history summary::before { content: ""; align-self: center; width: 7px; height: 7px; border-right: 1.6px solid var(--ink-2); border-bottom: 1.6px solid var(--ink-2); transform: rotate(-45deg); transition: transform .15s; }
+.cw-history[open] summary::before { transform: rotate(45deg); }

@@ -1,7 +1,7 @@
 import { createHook, getWorkflowMetadata, getWritable } from "workflow";
 import type { Scenario } from "@/lib/apex-systems";
 import { scenarioLabel } from "@/lib/demo-scenario";
-import { defaultNote, getChange, type CaseState, type SignOff, type SupplierChange } from "@/lib/case";
+import { defaultNote, getChange, type CaseState, type LogEntry, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
 import { invalidateAssessment, rejectionFor } from "@/lib/case-rules";
 import { durableAssessment } from "./assessment";
@@ -14,18 +14,22 @@ import { durableAssessment } from "./assessment";
 // Commands arrive through a single hook with a token derived from the case ID, so any server instance
 // can find the case without storing a run ID anywhere.
 
+// by / reviewer is the person's name, as shown in the history; actor is their user ID, kept on every entry.
 export type CaseCommand =
-  | { type: "assess"; by: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
-  | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; note: string; at: string }
-  | { type: "route"; runId?: string; version?: number; by: string; to: string; at: string }
+  | { type: "assess"; by: string; actor?: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
+  | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; note: string; at: string }
+  | { type: "route"; runId?: string; version?: number; by: string; actor?: string; to: string; at: string }
   | { type: "close"; by: string; at: string };
+
+// What a new run inherits when a case is reset: the history so far, and the line that records the reset.
+export type Carried = { log: LogEntry[]; reset: LogEntry };
 
 export const caseToken = (caseId: string) => `apex-case:${caseId}`;
 
 // Who acts on a signed plan: Purchasing orders requalification lots, Customer Service sends the notices.
 export const PLAN_RECIPIENTS = "Purchasing and Customer Service";
 
-export async function supplierChangeCase(input: { caseId: string; scenario: Scenario }) {
+export async function supplierChangeCase(input: { caseId: string; scenario: Scenario; carried?: Carried }) {
   "use workflow";
 
   const commands = createHook<CaseCommand>({ token: caseToken(input.caseId) });
@@ -57,6 +61,12 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
     state = await apply(state, command.type === "sign" ? { ...command, note } : command);
   }
 
+  // After a reset, the replayed steps are already in the earlier history: keep that, and mark the reset.
+  if (input.carried) {
+    state = { ...state, version: state.version + 1, log: [...input.carried.log, input.carried.reset] };
+    await publish(state);
+  }
+
   for await (const command of commands) {
     if (command.type === "close") break;
     state = await apply(state, command);
@@ -70,7 +80,7 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
 async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
   const rejection = rejectionFor(state, command);
   if (rejection) {
-    state = { ...state, version: state.version + 1, log: [...state.log, { at: command.at, text: `Rejected: ${rejection}` }] };
+    state = { ...state, version: state.version + 1, log: [...state.log, { at: command.at, text: `Rejected: ${rejection}`, by: command.actor }] };
     await publish(state);
     return state;
   }
@@ -79,9 +89,9 @@ async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "cl
     // The demo scenario is chosen when the assessment is run (the state of Apex's systems right now).
     const scenario = command.scenario ?? state.scenario;
     const switched = scenario !== state.scenario;
-    const reopened = state.routed ? [{ at: command.at, text: `Case reopened by ${command.by}: sent plan withdrawn, sign-offs to be confirmed again` }] : [];
+    const reopened: LogEntry[] = state.routed ? [{ at: command.at, text: `Case reopened by ${command.by}: sent plan withdrawn, sign-offs to be confirmed again`, by: command.actor }] : [];
     const hadSignOffs = reviewOrder.some(review => state.signOffs[review]);
-    state = { ...invalidateAssessment(state), scenario, version: state.version + 1, assessing: true, progress: [], log: [...state.log, ...reopened, ...(switched ? [{ at: command.at, text: `Demo scenario: ${scenarioLabel[scenario]}` }] : [])] };
+    state = { ...invalidateAssessment(state), scenario, version: state.version + 1, assessing: true, progress: [], log: [...state.log, ...reopened, ...(switched ? [{ at: command.at, text: `Demo scenario: ${scenarioLabel[scenario]}`, by: command.actor }] : [])] };
     await publish(state);
     try {
       // AI runs are counted per case per day in the durable state, so the limit holds across servers and restarts.
@@ -97,22 +107,22 @@ async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "cl
       state = {
         ...state, assessing: false, assessment: { ...assessment, completedAt }, signOffs: noSignOffs(),
         aiRuns: command.rulesOnly ? state.aiRuns : { day: today, count: runsToday + (assessment.mode === "ai-gateway" ? 1 : 0) },
-        log: [...state.log, { at: completedAt, text: `Impact check completed by ${assessment.mode === "ai-gateway" ? assessment.model : "policy rules"} for ${command.by}${hadSignOffs ? ". Earlier sign-offs cleared" : ""}` }],
+        log: [...state.log, { at: completedAt, text: `Impact check completed by ${assessment.mode === "ai-gateway" ? assessment.model : "policy rules"} for ${command.by}${hadSignOffs ? ". Earlier sign-offs cleared" : ""}`, by: command.actor }],
       };
     } catch {
-      state = { ...state, assessing: false, log: [...state.log, { at: command.at, text: "Impact check failed after retries: Apex systems unreachable. Try again later." }] };
+      state = { ...state, assessing: false, log: [...state.log, { at: command.at, text: "Impact check failed after retries: Apex systems unreachable. Try again later.", by: command.actor }] };
     }
   }
 
   if (command.type === "sign") {
     const signOff: SignOff = { role: command.role, reviewer: command.reviewer, note: command.note, at: command.at };
-    await recordAudit(state.caseId, { event: "sign_off", ...signOff });
-    state = { ...state, signOffs: { ...state.signOffs, [command.role]: signOff }, log: [...state.log, { at: command.at, text: `${planName[command.role]} approved by ${command.reviewer}` }] };
+    await recordAudit(state.caseId, { event: "sign_off", actor: command.actor, ...signOff });
+    state = { ...state, signOffs: { ...state.signOffs, [command.role]: signOff }, log: [...state.log, { at: command.at, text: `${planName[command.role]} approved by ${command.reviewer}`, by: command.actor }] };
   }
 
   if (command.type === "route") {
-    await recordAudit(state.caseId, { event: "routed", by: command.by, to: command.to, at: command.at });
-    state = { ...state, routed: { by: command.by, to: command.to, at: command.at }, log: [...state.log, { at: command.at, text: `Plan routed to ${command.to} by ${command.by}` }] };
+    await recordAudit(state.caseId, { event: "routed", by: command.by, actor: command.actor, to: command.to, at: command.at });
+    state = { ...state, routed: { by: command.by, to: command.to, at: command.at }, log: [...state.log, { at: command.at, text: `Plan routed to ${command.to} by ${command.by}`, by: command.actor }] };
   }
 
   state = { ...state, version: state.version + 1 };
@@ -135,14 +145,14 @@ function* history(change: SupplierChange): Generator<Exclude<CaseCommand, { type
   if (stage === "new") return;
   const name = (id: string) => findUser(id)?.name ?? id;
   const reviewer: Record<ReviewRole, string> = { Technical: change.team.lab, Quality: change.team.quality, Regulatory: change.team.regulatory };
-  yield { type: "assess", by: name(change.team.lead), at: at(change.received, 1, 10), rulesOnly: true };
+  yield { type: "assess", by: name(change.team.lead), actor: change.team.lead, at: at(change.received, 1, 10), rulesOnly: true };
   // The notes need the findings, which only exist once the impact check has run; they are filled in on replay.
   const signed = stage === "review" ? (change.start.signed ?? 0) : reviewOrder.length;
   for (const [i, review] of reviewOrder.slice(0, signed).entries()) {
-    yield { type: "sign", role: review, reviewer: name(reviewer[review]), note: "", at: at(change.received, 2 + i, 11 + i) };
+    yield { type: "sign", role: review, reviewer: name(reviewer[review]), actor: reviewer[review], note: "", at: at(change.received, 2 + i, 11 + i) };
   }
   if (stage !== "done") return;
-  yield { type: "route", by: name(change.team.lead), to: PLAN_RECIPIENTS, at: at(change.received, 5, 9) };
+  yield { type: "route", by: name(change.team.lead), actor: change.team.lead, to: PLAN_RECIPIENTS, at: at(change.received, 5, 9) };
 }
 
 const planName: Record<ReviewRole, string> = { Technical: "Test plan", Quality: "Trial plan", Regulatory: "Notice plan" };

@@ -27,6 +27,7 @@ const shortName = (product: string) => product.replace(/ \(eu\)$/i, "").replace(
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 // Today's events show the time; older ones the date.
 const stamp = (iso: string) => new Date(iso).toDateString() === new Date().toDateString() ? time(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fullStamp = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const changeLabel: Record<SupplierChange["changeType"], string> = { FORMULATION: "Formulation change", SITE: "Site change", PACKAGING: "Packaging change" };
 // What each expert approves. Approving means agreeing the plan (which tests, which trial, which notices),
 // not finishing the work: the lab tests and production trial still take as long as they take.
@@ -227,13 +228,19 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
             <div className="as-how-body">
               <div><h3 className="cw-label">Lookups in Apex's systems</h3><CallTimeline calls={run.calls} /></div>
               {run.mode === "ai-gateway" && run.corrections.length > 0 && <div><h3 className="cw-label">What the policy check corrected</h3><ul className="as-fixes">{run.corrections.map(c => <li key={c}>{c}</li>)}</ul></div>}
-              {state && <div><h3 className="cw-label">History</h3><ol className="as-history">{state.log.slice(-6).reverse().map((entry, i) => <li key={i}><time>{stamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol></div>}
               <p className="act-run">Model {run.model} | Workflow run <code>{state?.runId}</code></p>
             </div>
           </details>}
         </section>
 
       </div>
+
+      {/* The full record of the case, newest first. It survives resets, which show as a marked line. */}
+      {state && <details className="cw-history">
+        <summary>Case history <span>{state.log.length} {state.log.length === 1 ? "entry" : "entries"}</span></summary>
+        <ol>{state.log.map((entry, i) => ({ entry, i })).reverse().map(({ entry, i }) =>
+          <li key={i} className={entry.kind === "reset" ? "is-reset" : undefined}><time dateTime={entry.at}>{fullStamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
+      </details>}
     </main>
 
     {selected && <ProductPanel finding={selected} sourceById={sourceById} onClose={() => setOpen(null)} />}

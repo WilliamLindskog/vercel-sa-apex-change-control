@@ -1,7 +1,8 @@
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import type { Scenario } from "./apex-systems";
-import { getChange, type CaseState } from "./case";
-import { caseToken, supplierChangeCase, type CaseCommand } from "@/workflows/supplier-change-case";
+import { getChange, type CaseState, type LogEntry } from "./case";
+import { scenarioLabel } from "./demo-scenario";
+import { caseToken, supplierChangeCase, type Carried, type CaseCommand } from "@/workflows/supplier-change-case";
 
 // Server-side access to the durable case. There is no database: the workflow run is the record,
 // found through its hook token, and its latest snapshot is the last chunk on its stream.
@@ -14,10 +15,10 @@ async function activeRunId(caseId: string) {
 
 // Open the case if no run holds it yet. Waits until the hook is registered, so the next command finds it.
 // A case starts in its own scenario unless one is asked for (the demo control on the case page).
-export async function openCase(caseId: string, scenario: Scenario = getChange(caseId).start.scenario ?? "normal") {
+export async function openCase(caseId: string, scenario: Scenario = getChange(caseId).start.scenario ?? "normal", carried?: Carried) {
   const existing = await activeRunId(caseId);
   if (existing) return existing;
-  const run = await start(supplierChangeCase, [{ caseId, scenario }]);
+  const run = await start(supplierChangeCase, [{ caseId, scenario, ...(carried ? { carried } : {}) }]);
   for (let i = 0; i < 40 && !(await activeRunId(caseId)); i++) await sleep(150);
   return (await activeRunId(caseId)) ?? run.runId;
 }
@@ -35,11 +36,25 @@ export async function sendCommand(caseId: string, command: CaseCommand) {
   await resumeHook(caseToken(caseId), command);
 }
 
-// Demo control: close the current case run and open a fresh one under a different scenario.
-export async function restartCase(caseId: string, scenario: Scenario, by: string) {
-  if (await activeRunId(caseId)) {
-    await resumeHook(caseToken(caseId), { type: "close", by, at: new Date().toISOString() } satisfies CaseCommand);
+// The most history one case carries across resets, so a much-reset demo case can't grow without limit.
+const MAX_HISTORY = 300;
+
+// Reset a case: close its run and open a fresh one from the case's starting point, under the given scenario.
+// The history is not lost: the new run starts with every earlier entry plus a line saying who reset it and when.
+// actor is null for the demo reset, which no one person does.
+export async function restartCase(caseId: string, scenario: Scenario, actor: { id: string; name: string } | null) {
+  const at = new Date().toISOString();
+  const runId = await activeRunId(caseId);
+  let carried: Carried | undefined;
+  if (runId) {
+    const earlier: LogEntry[] = (await latestState(runId))?.log ?? [];
+    const what = `back to its starting point${scenario === "normal" ? "" : ` (scenario: ${scenarioLabel[scenario]})`}. Anything done since then must be done again`;
+    const reset: LogEntry = actor
+      ? { at, text: `Case reset by ${actor.name}: ${what}`, by: actor.id, kind: "reset" }
+      : { at, text: `Demo reset: ${what}`, kind: "reset" };
+    carried = { log: earlier.slice(-MAX_HISTORY), reset };
+    await resumeHook(caseToken(caseId), { type: "close", by: actor?.name ?? "Demo reset", at } satisfies CaseCommand);
     for (let i = 0; i < 40 && (await activeRunId(caseId)); i++) await sleep(150);
   }
-  return openCase(caseId, scenario);
+  return openCase(caseId, scenario, carried);
 }

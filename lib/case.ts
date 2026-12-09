@@ -214,7 +214,13 @@ export type CaseState = {
   aiRuns: { day: string; count: number };
   // Live progress of the running assessment, one entry per lookup. Cleared when a new assessment starts.
   progress: ProgressItem[];
-  log: { at: string; text: string }[];
+  // The case history. It outlives a reset: a new run starts with the earlier entries and a "reset" marker,
+  // so nothing that happened on a case is ever dropped from its record.
+  log: LogEntry[];
 };
+
+// One line of case history. by is the user ID of whoever acted (names can change; IDs don't);
+// it is missing for system events such as "Case opened" or a demo reset.
+export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" };
 
 export const marketLabel = (market: string) => (market === "EU" ? "EMEA" : "United States");

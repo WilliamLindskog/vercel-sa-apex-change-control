@@ -20,7 +20,7 @@ When a supplier changes or discontinues a raw material (an ingredient Apex buys)
 3. **Sign-off.** Lab (technical), then Quality, then Regulatory each confirm their part, in that order. Nothing moves on while a record is missing.
 4. **Plan sent.** The Product Manager sends the plan to Purchasing and Customer Service, in time for each market's notice period.
 
-AI drafts; people decide. Every step is recorded in the case history.
+AI drafts; people decide. Every step is recorded in the case history, with the user ID of whoever acted, and a reset adds a marked line instead of wiping it.
 
 ## Demo accounts
 

@@ -39,17 +39,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
     case "assess":
       {
         const chosen = (await cookies()).get(SCENARIO_COOKIE)?.value;
-        await sendCommand(caseId, { type: "assess", by: user.name, at, scenario: isScenario(chosen) ? chosen : "normal" });
+        await sendCommand(caseId, { type: "assess", by: user.name, actor: user.id, at, scenario: isScenario(chosen) ? chosen : "normal" });
       }
       break;
     case "sign":
-      await sendCommand(caseId, { ...command, reviewer: user.name, at });
+      await sendCommand(caseId, { ...command, reviewer: user.name, actor: user.id, at });
       break;
     case "route":
-      await sendCommand(caseId, { ...command, by: user.name, to: PLAN_RECIPIENTS, at });
+      await sendCommand(caseId, { ...command, by: user.name, actor: user.id, to: PLAN_RECIPIENTS, at });
       break;
     case "scenario":
-      await restartCase(caseId, command.scenario, user.name);
+      await restartCase(caseId, command.scenario, { id: user.id, name: user.name });
       break;
   }
   return NextResponse.json({ accepted: true });

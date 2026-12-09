@@ -62,7 +62,7 @@ function resetCodeMatches(given: string) {
 
 export async function resetDemo(_previous: ResetResult, formData: FormData): Promise<ResetResult> {
   if (!resetCodeMatches(String(formData.get("code") ?? ""))) return { ok: false, message: "That code isn't right." };
-  const results = await Promise.allSettled(supplierChanges.map(change => restartCase(change.id, change.start.scenario ?? "normal", "Demo reset")));
+  const results = await Promise.allSettled(supplierChanges.map(change => restartCase(change.id, change.start.scenario ?? "normal", null)));
   const failed = results.filter(r => r.status === "rejected").length;
   return failed
     ? { ok: false, message: `${supplierChanges.length - failed} of ${supplierChanges.length} cases reset. Try again for the rest.` }
