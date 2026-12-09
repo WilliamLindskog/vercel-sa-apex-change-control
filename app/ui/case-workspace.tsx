@@ -252,7 +252,7 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
   const signedNames = reviewOrder.filter(review => state?.signOffs[review]).map(review => person(review).name.split(" ")[0]);
   const rerunConsequence = [
     signedNames.length ? `${joinNames(signedNames)} will need to sign again.` : "Nobody has signed yet, so no sign-offs are cleared.",
-    state?.routed ? "The plan sent to Purchasing and Customer Service is withdrawn." : "",
+    state?.routed ? "The plan sent to Purchasing and Customer Service will be withdrawn." : "",
   ].join(" ").trim();
 
   // Who the case is waiting for, and what they do.

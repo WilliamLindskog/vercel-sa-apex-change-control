@@ -8,7 +8,8 @@ import type { BoardCard } from "@/lib/board";
 import { stages, type Stage } from "@/lib/cases";
 import type { User } from "@/lib/users";
 
-const DONE_SHOWN = 3;
+// How many cards a column shows before "Show all": fewer on a phone, and fewer in Done, which is history.
+const LIMIT = { desk: 5, phone: 3, doneDesk: 3, donePhone: 2 };
 const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTime() - now) / 86_400_000);
 
 // What each stage asks of the person whose turn it is.
@@ -37,7 +38,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   // A notice can carry one confirming action: the move waits until the person presses it.
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "warn"; confirm?: { label: string; run: () => void } } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
-  const [showDone, setShowDone] = useState(false);
+  const [opened, setOpened] = useState<Stage[]>([]);
 
   function move(card: BoardCard, to: Stage) {
     if (card.stage === to) return;
@@ -84,17 +85,21 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     onDragEnd: () => { setDragging(null); setOver(null); },
   });
   const column = (stage: (typeof stages)[number]) => {
-    let list = cards.filter(c => c.stage === stage.id);
-    // Done is history: latest plans first, and only a few until asked, so the working stages stay in view.
-    const folded = stage.id === "done" && list.length > DONE_SHOWN;
-    if (stage.id === "done") list = list.sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));
-    const shown = folded && !showDone ? list.slice(0, DONE_SHOWN) : list;
+    const done = stage.id === "done";
+    // Most relevant first, so the cards past the limit are the ones that can wait:
+    // Done shows the latest plans; working columns show your turn first, then the soonest change date.
+    const list = cards.filter(c => c.stage === stage.id).sort(done
+      ? (a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")
+      : (a, b) => Number(b.waitingOn === userId) - Number(a.waitingOn === userId) || Date.parse(a.due) - Date.parse(b.due));
+    // CSS hides the cards past the limit for the screen size; the button appears only when that hides any.
+    const open = opened.includes(stage.id);
+    const over = [list.length > (done ? LIMIT.doneDesk : LIMIT.desk) && "is-over-desk", list.length > (done ? LIMIT.donePhone : LIMIT.phone) && "is-over-phone"].filter(Boolean).join(" ");
     return <section key={stage.id} className={`board-col is-${stage.id} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
       <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count">{list.length}</span></header>
-      <div className="board-cards">
-        {shown.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
+      <div className={`board-cards ${open ? "is-open" : ""}`}>
+        {list.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
         {list.length === 0 && <p className="board-empty">Nothing here</p>}
-        {folded && <button className="board-more" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Show fewer" : `Show all ${list.length}`}</button>}
+        {over && <button className={`board-more ${over}`} onClick={() => setOpened(open ? opened.filter(s => s !== stage.id) : [...opened, stage.id])} aria-expanded={open}>{open ? "Show fewer" : `Show all ${list.length}`}</button>}
       </div>
     </section>;
   };
@@ -108,7 +113,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     {notice && <p className={`board-notice is-${notice.tone}`} role="status">
       {notice.text}
       {notice.confirm && <button className="board-notice-confirm" onClick={notice.confirm.run}>{notice.confirm.label}</button>}
-      <button onClick={() => setNotice(null)} aria-label={notice.confirm ? "Cancel" : "Dismiss"}>×</button>
+      {notice.confirm ? <button className="board-notice-cancel" onClick={() => setNotice(null)}>Cancel</button> : <button onClick={() => setNotice(null)} aria-label="Dismiss">×</button>}
     </p>}
     {view === "calendar" ? <CalendarView cards={cards} userId={userId} nameOf={nameOf} now={now} /> :
     <div className="board">{stages.map(column)}</div>}
