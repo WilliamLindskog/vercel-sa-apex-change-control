@@ -11,6 +11,8 @@
 .lp-bar nav { display: flex; gap: clamp(18px, 3vw, 36px); }
 .lp-bar nav a { color: var(--ink-2); font-size: 19px; font-weight: 500; text-decoration: none; transition: color .2s; }
 .lp-bar nav a:hover { color: var(--ink); text-decoration: underline; }
+/* Sign in matches the menu links' type, on a larger pill */
+.lp-bar .signin-trigger { min-height: 46px; padding: 0 26px; font-family: inherit; font-size: 19px; font-weight: 500; }
 
 /* Chapters: framed panels with breathing room between them. They scroll normally; only the hero animates, once, on load. */
 .landing main { display: grid; gap: 6vh; padding: 72px var(--frame) 12vh; }
