@@ -178,6 +178,9 @@ export const assessmentSchema = z.object({
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type Finding = Assessment["findings"][number];
 
+// The model name on an earlier assessment replayed when a case is loaded part-way: not a live check.
+export const REPLAYED_MODEL = "Policy rules";
+
 export type AssessmentRun = {
   assessment: Assessment;
   sources: SourceRecord[];

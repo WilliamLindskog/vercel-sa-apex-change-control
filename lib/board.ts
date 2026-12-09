@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { latestState, openCase } from "./case-store";
-import { getChange, type CaseState } from "./case";
+import { getChange, REPLAYED_MODEL, type CaseState } from "./case";
 import { cases, type CaseSummary, type Stage } from "./cases";
 import { reviewOrder, type ReviewRole } from "./users";
 
@@ -50,6 +50,18 @@ export async function boardCards(): Promise<BoardCard[]> {
   const index = await caseIndex();
   await connection(); // the rest is request time, never prerendered
   return Promise.all(index.map(liveCard));
+}
+
+// How the latest impact check on each case was made: by the AI model, or by the policy rules when the model
+// was skipped or failed (and why). Replayed history from loading a case part-way is not a live check, so it is left out.
+export async function aiActivity() {
+  const index = await caseIndex();
+  await connection();
+  const states = await Promise.all(index.map(async c => latestState(await openCase(c.id))));
+  const live = states.flatMap(s => (s?.assessment && s.assessment.model !== REPLAYED_MODEL ? [s.assessment] : []));
+  const fellBack = live.filter(r => r.mode === "rules-only");
+  const reasons = [...new Set(fellBack.map(r => r.fallbackReason ?? "No reason recorded"))];
+  return { checks: live.length, byModel: live.length - fellBack.length, fellBack: fellBack.length, reasons };
 }
 
 // What each of Apex's systems has answered lately, from the lookups the case assessments actually made.
