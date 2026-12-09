@@ -128,8 +128,11 @@
 
 @media (max-width: 680px) {
   .board-head { flex-wrap: wrap; }
-  .cal-head, .cal-row { grid-template-columns: 140px 112px 96px minmax(360px, 1fr); }
-  .cal-grid { left: 348px; }
+  .cal-head, .cal-row { grid-template-columns: 168px 100px 84px minmax(360px, 1fr); }
+  .cal-grid { left: 352px; }
+  /* Narrow screens: stage and face on one line; the name is still read out by screen readers. */
+  .cal-row .cal-name > span { white-space: nowrap; }
+  .cal-row .cal-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* Example cases stay on the board but don't open; the live case is the one that does. */

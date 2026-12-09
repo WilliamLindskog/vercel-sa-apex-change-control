@@ -59,7 +59,7 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
               <strong>{card.material}</strong>
               <span>
                 <i className={`board-dot is-${card.stage}`} aria-hidden="true" />{stages.find(s => s.id === card.stage)?.label}
-                {mine ? <span className="bc-turn">Your turn</span> : card.waitingOn ? <><span className={`avatar tiny tone-${card.waitingOn}`} aria-hidden="true" />{nameOf(card.waitingOn)}</> : null}
+                {mine ? <span className="bc-turn">Your turn</span> : card.waitingOn ? <><span className={`avatar tiny tone-${card.waitingOn}`} aria-hidden="true" /><span className="cal-who">{nameOf(card.waitingOn)}</span></> : null}
               </span>
             </span>
             <span className="cal-date" role="cell">
