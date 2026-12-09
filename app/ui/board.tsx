@@ -8,6 +8,7 @@ import type { BoardCard } from "@/lib/board";
 import { stages, type Stage } from "@/lib/cases";
 import type { User } from "@/lib/users";
 
+const DONE_SHOWN = 3;
 const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTime() - now) / 86_400_000);
 
 // What each stage asks of the person whose turn it is.
@@ -72,8 +73,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     }
   }
 
-  // One drop zone per stage. "New" and "Done" are slim strips above and below the three working columns:
-  // new cases only need a glance, and done cases are history, so they fold away.
+  // One drop zone per stage, left to right.
   const drop = (stage: Stage) => ({
     onDragOver: (event: React.DragEvent) => { event.preventDefault(); setOver(stage); },
     onDragLeave: () => setOver(current => current === stage ? null : current),
@@ -84,31 +84,20 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     onDragEnd: () => { setDragging(null); setOver(null); },
   });
   const column = (stage: (typeof stages)[number]) => {
-    const list = cards.filter(c => c.stage === stage.id);
+    let list = cards.filter(c => c.stage === stage.id);
+    // Done is history: latest plans first, and only a few until asked, so the working stages stay in view.
+    const folded = stage.id === "done" && list.length > DONE_SHOWN;
+    if (stage.id === "done") list = list.sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));
+    const shown = folded && !showDone ? list.slice(0, DONE_SHOWN) : list;
     return <section key={stage.id} className={`board-col is-${stage.id} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
       <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count">{list.length}</span></header>
       <div className="board-cards">
-        {list.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
+        {shown.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
         {list.length === 0 && <p className="board-empty">Nothing here</p>}
+        {folded && <button className="board-more" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Show fewer" : `Show all ${list.length}`}</button>}
       </div>
     </section>;
   };
-  const strip = (stage: (typeof stages)[number], foldable: boolean) => {
-    const list = cards.filter(c => c.stage === stage.id);
-    const open = !foldable || showDone;
-    return <section key={stage.id} className={`board-strip is-${stage.id} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
-      <header>
-        <span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count">{list.length}</span>
-        {foldable && list.length > 0 && <button className="strip-toggle" onClick={() => setShowDone(!showDone)} aria-expanded={open}>{open ? "Hide" : "Show"}</button>}
-      </header>
-      {open && <div className="strip-chips">
-        {list.map(card => <Chip key={card.id} card={card} now={now} mine={card.waitingOn === userId} pending={pending === card.id} {...dragProps(card)} />)}
-        {list.length === 0 && <span className="strip-empty">Nothing here</span>}
-      </div>}
-    </section>;
-  };
-  const [first, ...middle] = stages;
-  const last = middle.pop()!;
 
   return <>
     <div className="board-head">
@@ -122,11 +111,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       <button onClick={() => setNotice(null)} aria-label={notice.confirm ? "Cancel" : "Dismiss"}>×</button>
     </p>}
     {view === "calendar" ? <CalendarView cards={cards} userId={userId} nameOf={nameOf} now={now} /> :
-    <div className="board-flow">
-      {strip(first, false)}
-      <div className="board">{middle.map(column)}</div>
-      {strip(last, true)}
-    </div>}
+    <div className="board">{stages.map(column)}</div>}
   </>;
 }
 
@@ -154,19 +139,6 @@ function Bell({ cards, now }: { cards: BoardCard[]; now: number }) {
         return <Link key={card.id} role="menuitem" href={`/cases/${card.id}`} className="bell-item" onClick={() => setOpen(false)}>{body}</Link>;
       })}
     </div>}
-  </div>;
-}
-
-// One-line card for the New and Done strips.
-function Chip({ card, now, mine, pending, onDragStart, onDragEnd }: { card: BoardCard; now: number; mine: boolean; pending: boolean; onDragStart: () => void; onDragEnd: () => void }) {
-  const days = daysUntil(card.due, now);
-  const body = <>
-    <strong>{card.material}</strong>
-    <span className="chip-meta">{card.stage === "done" ? card.note ?? "Closed" : `${days} days`}</span>
-    {mine && <span className="bc-turn">Your turn</span>}
-  </>;
-  return <div data-case={card.id} className={`strip-chip ${mine ? "is-mine" : ""} ${pending ? "is-pending" : ""}`} draggable onDragStart={onDragStart} onDragEnd={onDragEnd} title={`${card.material} | ${card.supplier}`}>
-    <Link href={`/cases/${card.id}`} draggable={false}>{body}</Link>
   </div>;
 }
 

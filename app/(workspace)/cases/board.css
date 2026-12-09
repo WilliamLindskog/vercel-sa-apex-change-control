@@ -7,14 +7,13 @@
 .board-filter { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink-2); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .board-head h1 { font: 500 30px/1.15 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -.02em; }
 
-/* New on top, the three working columns, Done below. */
-.board-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.board { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 10px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
+/* Five stages, left to right. Below laptop width the board scrolls sideways instead of squeezing the cards. */
+.board { display: grid; grid-template-columns: repeat(5, minmax(164px, 1fr)); gap: 10px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
 .board-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; min-height: 360px; padding: 10px; border-radius: 16px; background: var(--sunken); transition: background-color .2s, box-shadow .2s; }
 .board-col { min-height: 300px; }
-.board-col.is-over, .board-strip.is-over { background: var(--marigold-bg); box-shadow: inset 0 0 0 2px var(--marigold-line); }
+.board-col.is-over { background: var(--marigold-bg); box-shadow: inset 0 0 0 2px var(--marigold-line); }
 .board-col header { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
-.board-col h2, .board-strip h2 { font-size: 14px; font-weight: 700; }
+.board-col h2 { overflow: hidden; min-width: 0; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .board-count { margin-left: auto; min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; text-align: center; }
 .board-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
 .board-dot.is-assessing { background: var(--marigold); }
@@ -22,6 +21,10 @@
 .board-dot.is-ready { background: var(--sage); }
 .board-dot.is-done { background: var(--ink-3); }
 .board-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* Done is history: finished cards are quieter, and only the latest few show until asked. */
+.board-col.is-done .board-card { opacity: .75; }
+.board-more { padding: 6px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.board-more:hover { background: var(--surface); color: var(--ink); }
 .board-empty { padding: 18px 8px; border: 1.5px dashed var(--line-strong); border-radius: 12px; color: var(--ink-3); font-size: 13px; text-align: center; }
 
 .board-card { position: relative; min-width: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 6px 14px -10px rgba(74, 50, 38, .35); cursor: grab; transition: transform .2s cubic-bezier(.16, 1, .3, 1), box-shadow .2s; }
@@ -36,7 +39,7 @@
 .bc-due.is-soon { background: var(--rose-bg); color: var(--rose); }
 .board-card h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 500 15.5px/1.25 var(--serif); overflow-wrap: anywhere; font-variation-settings: "SOFT" 100, "opsz" 36; }
 .bc-supplier { display: -webkit-box; overflow: hidden; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.bc-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 4px 0 2px; }
+.bc-progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin: 4px 0 2px; }
 .bc-progress i { height: 4px; border-radius: 4px; background: var(--line); }
 .bc-progress i.is-on { background: var(--marigold); }
 .bc-foot { display: flex; align-items: center; min-width: 0; margin-top: 2px; }
@@ -55,7 +58,7 @@
 .board-notice .board-notice-confirm:hover { background: var(--action-hover); }
 
 @media (max-width: 680px) {
-  .board { grid-template-columns: repeat(3, 78vw); scroll-snap-type: x mandatory; }
+  .board { grid-template-columns: repeat(5, 78vw); scroll-snap-type: x mandatory; }
   .board-col { scroll-snap-align: start; }
 }
 
@@ -110,23 +113,6 @@
   .cal-grid { left: 140px; }
 }
 
-/* New and Done: slim strips of one-line chips. Done folds away. */
-.board-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 48px; padding: 7px 10px; border-radius: 14px; background: var(--sunken); transition: background-color .2s, box-shadow .2s; }
-.board-strip header { display: flex; align-items: center; gap: 8px; width: 132px; padding-left: 4px; }
-.board-strip .board-count { margin-left: 0; }
-.strip-toggle { margin-left: auto; padding: 1px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-3); font-size: 12px; font-weight: 600; }
-.strip-toggle:hover { background: var(--surface); color: var(--ink); }
-.strip-chips { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.strip-empty { color: var(--ink-3); font-size: 13px; }
-.strip-chip { border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: grab; }
-.strip-chip > a, .chip-body { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; color: inherit; text-decoration: none; white-space: nowrap; }
-.strip-chip strong { font: 500 14px/1.2 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 36; }
-.chip-meta { color: var(--ink-3); font-size: 12px; font-weight: 600; padding-right: 6px; }
-.strip-chip .bc-turn { padding: 1px 9px; font-size: 11.5px; }
-.strip-chip.is-mine { box-shadow: 0 0 0 2px var(--marigold); }
-.strip-chip.is-live:hover { box-shadow: 0 0 0 1.5px var(--marigold-deep); }
-.board-strip.is-done .strip-chip { opacity: .75; }
-
 /* Example cases stay on the board but don't open; the live case is the one that does. */
 .board-card.is-example { cursor: grab; }
 .board-card.is-example:hover { transform: none; box-shadow: 0 0 0 1px var(--line), 0 6px 14px -10px rgba(74, 50, 38, .35); }
@@ -149,7 +135,7 @@
 .bell-item span { grid-column: 1; color: var(--ink-3); font-size: 12.5px; }
 .bell-item em { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--ink-2); font-size: 12px; font-style: normal; font-weight: 700; }
 .bell-item em.is-soon { color: var(--rose); }
-@media (max-width: 680px) { .board-strip header { width: auto; } .bell-pop { right: -60px; } }
+@media (max-width: 680px) { .bell-pop { right: -60px; } }
 
 /* Calendar v2: bars from today to the change date, coloured by urgency; a flag for the notice deadline. */
 .cal-bar { height: 12px; min-width: 4px; }
@@ -169,7 +155,3 @@
 .cal-key.is-later { background: var(--sage); }
 .cal-key-notice { width: 9px; height: 9px; border-radius: 2px; background: var(--action); transform: rotate(45deg); }
 
-@media (max-width: 600px) {
-  .strip-chip { max-width: 100%; }
-  .strip-chip strong { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-}
