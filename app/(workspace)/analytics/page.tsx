@@ -74,7 +74,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
         {deadlines.map(c => <li key={c.id}>
           <Link href={`/cases/${c.id}`}>{c.material}</Link>
           <i><b className={c.daysLeft < 30 ? "is-soon" : undefined} style={{ width: `${Math.max(3, (c.daysLeft / maxDays) * 100)}%` }} /></i>
-          <em>{c.daysLeft} d</em>
+          {c.daysLeft < 0 ? <em className="is-late">{-c.daysLeft} d overdue</em> : <em>{c.daysLeft} d</em>}
         </li>)}
         {deadlines.length === 0 && <li className="an-empty">No open cases</li>}
       </ul>

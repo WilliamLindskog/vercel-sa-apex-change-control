@@ -4,7 +4,7 @@ import { whatMaterialDoes } from "./catalogue";
 export type Stage = "new" | "assessing" | "review" | "ready" | "done";
 export const stages: { id: Stage; label: string }[] = [
   { id: "new", label: "New" },
-  { id: "assessing", label: "Checking impact" },
+  { id: "assessing", label: "Checking" },
   { id: "review", label: "In review" },
   { id: "ready", label: "Ready to send" },
   { id: "done", label: "Done" },
