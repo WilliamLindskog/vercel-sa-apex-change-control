@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getChange } from "@/lib/case";
 import { assignedActor } from "@/lib/case-rules";
 import { isCase } from "@/lib/cases";
-import { restartCase, sendCommand } from "@/lib/case-store";
+import { HistoryUnavailableError, restartCase, sendCommand } from "@/lib/case-store";
 import { PLAN_RECIPIENTS } from "@/workflows/supplier-change-case";
 import { isScenario, SCENARIO_COOKIE } from "@/lib/demo-scenario";
 import { currentUser } from "@/lib/session";
@@ -49,7 +49,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
       await sendCommand(caseId, { ...command, by: user.name, actor: user.id, to: PLAN_RECIPIENTS, at });
       break;
     case "scenario":
-      await restartCase(caseId, command.scenario, { id: user.id, name: user.name });
+      try {
+        await restartCase(caseId, command.scenario, { id: user.id, name: user.name });
+      } catch (error) {
+        if (error instanceof HistoryUnavailableError) return NextResponse.json({ error: error.message }, { status: 503 });
+        throw error;
+      }
       break;
   }
   return NextResponse.json({ accepted: true });

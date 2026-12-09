@@ -1,8 +1,8 @@
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import type { Scenario } from "./apex-systems";
-import { getChange, type CaseState, type LogEntry } from "./case";
-import { scenarioLabel } from "./demo-scenario";
-import { caseToken, supplierChangeCase, type Carried, type CaseCommand } from "@/workflows/supplier-change-case";
+import { getChange, type CaseState } from "./case";
+import { carryHistory, resetEntry, type Carried } from "./case-history";
+import { caseToken, supplierChangeCase, type CaseCommand } from "@/workflows/supplier-change-case";
 
 // Server-side access to the durable case. There is no database: the workflow run is the record,
 // found through its hook token, and its latest snapshot is the last chunk on its stream.
@@ -36,25 +36,30 @@ export async function sendCommand(caseId: string, command: CaseCommand) {
   await resumeHook(caseToken(caseId), command);
 }
 
-// The most history one case carries across resets, so a much-reset demo case can't grow without limit.
-const MAX_HISTORY = 300;
+export class HistoryUnavailableError extends Error {
+  constructor(caseId: string) { super(`Couldn't read the history of ${caseId}, so it was not reset. Try again in a moment.`); }
+}
 
 // Reset a case: close its run and open a fresh one from the case's starting point, under the given scenario.
 // The history is not lost: the new run starts with every earlier entry plus a line saying who reset it and when.
 // actor is null for the demo reset, which no one person does.
 export async function restartCase(caseId: string, scenario: Scenario, actor: { id: string; name: string } | null) {
-  const at = new Date().toISOString();
   const runId = await activeRunId(caseId);
-  let carried: Carried | undefined;
-  if (runId) {
-    const earlier: LogEntry[] = (await latestState(runId))?.log ?? [];
-    const what = `back to its starting point${scenario === "normal" ? "" : ` (scenario: ${scenarioLabel[scenario]})`}. Anything done since then must be done again`;
-    const reset: LogEntry = actor
-      ? { at, text: `Case reset by ${actor.name}: ${what}`, by: actor.id, kind: "reset" }
-      : { at, text: `Demo reset: ${what}`, kind: "reset" };
-    carried = { log: earlier.slice(-MAX_HISTORY), reset };
-    await resumeHook(caseToken(caseId), { type: "close", by: actor?.name ?? "Demo reset", at } satisfies CaseCommand);
-    for (let i = 0; i < 40 && (await activeRunId(caseId)); i++) await sleep(150);
-  }
+  if (!runId) return openCase(caseId, scenario);
+
+  // 1. Make sure the history can be read before touching anything. If it can't, refuse: nothing has changed.
+  const before = await latestState(runId);
+  if (!before) throw new HistoryUnavailableError(caseId);
+
+  // 2. Close the run, then read its final history, so an action that lands during the reset is still in it.
+  const at = new Date().toISOString();
+  await resumeHook(caseToken(caseId), { type: "close", by: actor?.name ?? "Demo reset", at } satisfies CaseCommand);
+  for (let i = 0; i < 40 && (await activeRunId(caseId)); i++) await sleep(150);
+  const after = await latestState(runId, 4000);
+  const log = after && after.log.length >= before.log.length ? after.log : before.log;
+
+  const carried: Carried = carryHistory(log, resetEntry(at, scenario, actor));
+  // One line per reset, so a lost or trimmed history would show up in the logs.
+  console.info("apex_case_reset", JSON.stringify({ caseId, by: actor?.id ?? "demo-reset", scenario, fromRun: runId, entries: carried.log.length, readAfterClose: after !== null }));
   return openCase(caseId, scenario, carried);
 }

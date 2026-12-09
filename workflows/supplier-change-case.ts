@@ -3,6 +3,7 @@ import type { Scenario } from "@/lib/apex-systems";
 import { scenarioLabel } from "@/lib/demo-scenario";
 import { defaultNote, getChange, type CaseState, type LogEntry, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
+import type { Carried } from "@/lib/case-history";
 import { invalidateAssessment, rejectionFor } from "@/lib/case-rules";
 import { durableAssessment } from "./assessment";
 
@@ -21,8 +22,6 @@ export type CaseCommand =
   | { type: "route"; runId?: string; version?: number; by: string; actor?: string; to: string; at: string }
   | { type: "close"; by: string; at: string };
 
-// What a new run inherits when a case is reset: the history so far, and the line that records the reset.
-export type Carried = { log: LogEntry[]; reset: LogEntry };
 
 export const caseToken = (caseId: string) => `apex-case:${caseId}`;
 
