@@ -78,8 +78,10 @@ const starters = (user: User) => [
   "Draft a Q4 report for Coatings",
 ];
 
-// Just enough formatting for short answers: bullet lines and **bold**.
-function Formatted({ text }: { text: string }) {
+// Just enough formatting for short answers: bullet lines, **bold**, and a line that is only bold as a section label.
+// Dashes used as punctuation become colons, so answers read cleanly whatever the model writes.
+function Formatted({ text: raw }: { text: string }) {
+  const text = raw.replace(/\s+(?:—|–|--)\s+/g, ": ");
   const bold = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((piece, i) => piece.startsWith("**") && piece.endsWith("**") ? <strong key={i}>{piece.slice(2, -2)}</strong> : piece);
   const blocks: React.ReactNode[] = [];
   let list: string[] = [];
@@ -87,6 +89,7 @@ function Formatted({ text }: { text: string }) {
   for (const line of text.split("\n")) {
     const item = line.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
     if (item) list.push(item[1]);
+    else if (/^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line)) { flush(); blocks.push(<p key={blocks.length} className="as-section">{line.replace(/[*:]/g, "").trim()}</p>); }
     else { flush(); if (line.trim()) blocks.push(<p key={blocks.length}>{bold(line)}</p>); }
   }
   flush();
@@ -200,7 +203,7 @@ export function Assistant({ user }: { user: User }) {
       {messages.map(message => <div key={message.id} className={`as-msg is-${message.role}`}>
         {message.parts.map((part, i) => {
           if (part.type === "text") return message.role === "user" ? <p key={i}>{part.text}</p> : <Formatted key={i} text={part.text} />;
-          if (part.type === "tool-getBoard") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked the board" : "Checking the board…"}</span>;
+          if (part.type === "tool-getBoard" || part.type === "tool-getHoldUps") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked the board" : "Checking the board…"}</span>;
           if (part.type === "tool-getAnalytics") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked analytics" : "Checking analytics…"}</span>;
           if (part.type === "tool-draftReport") return part.state === "output-available" ? <ReportCard key={i} report={part.output as Report} /> : <span key={i} className="as-tool">Drafting a report…</span>;
           if (part.type === "tool-draftCheckIn") return part.state === "output-available" ? <DraftCard key={i} draft={part.output as Draft} /> : <span key={i} className="as-tool">Drafting a check-in…</span>;

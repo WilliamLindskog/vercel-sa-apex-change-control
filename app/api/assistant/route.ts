@@ -29,6 +29,17 @@ async function overLimit(userId: string) {
   return false;
 }
 
+// Which section of a "what's holding things up" answer a case belongs in, and why, decided here so the model
+// lists each case once, with the exact reason, and never has to judge dates itself.
+function holdUp(card: Awaited<ReturnType<typeof boardCards>>[number]): { attention: string | null; reason: string | null } {
+  if (card.stage === "done") return { attention: null, reason: null };
+  if (card.blocked) return { attention: "Blocked", reason: (card.note ?? "a record is missing").toLowerCase() };
+  if (card.noticeBy && daysUntil(card.noticeBy) < 0) return { attention: "Customer notice missed", reason: `the customer notice was due ${dayMonth(card.noticeBy)}` };
+  if (card.noticeBy && daysUntil(card.noticeBy) < 30) return { attention: "Due within 30 days", reason: `customers must be told by ${dayMonth(card.noticeBy)}, in ${daysUntil(card.noticeBy)} days` };
+  if (daysUntil(card.deadline) < 30) return { attention: "Due within 30 days", reason: `the change takes effect ${dayMonth(card.deadline)}, in ${daysUntil(card.deadline)} days` };
+  return { attention: null, reason: null };
+}
+
 const dayMonth = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const daysUntil = (date: string) => Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000);
 
@@ -51,7 +62,13 @@ export async function POST(request: Request) {
       "To prioritise: cases where isYourTurn is true come first, ordered by fewest daysLeft; then blocked cases; then other open cases by fewest daysLeft. Give at most 3 items, one line each: the material in bold, then the action and why.",
       "To check in with someone, call draftCheckIn with a short, friendly message (2-3 sentences) in the sender's voice. You only draft it; the person sends it. After drafting, reply with one short line at most and do not repeat the message.",
       "For numbers on time saved, cost, notices or problems caught, call getAnalytics. To write a report, call getAnalytics for that period and product line, then call draftReport using only those numbers; never invent figures.",
-      "When asked why a case is late, stuck or blocked: call getBoard, then for each case that matters give one line: what it is waiting on (stage and the person's first name, not their job title), the block reason if blocked, and a customer-notice deadline that is missed or under 30 days away. End each line with one concrete next step. Use only getBoard facts.",
+      [
+        "When asked what is holding things up, or why cases are late, stuck or blocked: call only getHoldUps (not getBoard) and answer in exactly this shape.",
+        "For each section it returns, in order, write the title in bold on its own line, then one bullet per case, in order:",
+        "- **Material**: waiting on <waitingOn> (<stage>), <reason>. Next step: <one concrete action, at most 12 words>.",
+        "Write 'your turn' when waitingOn is 'you'. Add no other cases, sections or details. Finish with one sentence offering to draft check-ins. If there are no sections, say that nothing is held up.",
+      ].join("\n"),
+      "Write in a professional, neutral tone: complete, concise sentences, no filler or exclamation marks. Never use dashes (—, – or --) as punctuation; use a colon or a full stop instead.",
       "Be brief and plain. Use short bullet lists. No headings, no italics, no case IDs. Refer to cases by material name, e.g. 'Wax W-210'.",
     ].join("\n"),
     messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
@@ -80,9 +97,29 @@ export async function POST(request: Request) {
           blocked: card.blocked,
           note: card.note ?? null,
           productLine: card.line,
+          // Which section of a "what's holding things up" answer the case belongs in, decided here so it is listed once.
         }))
           // Already in priority order (your turn, then blocked, then the rest; soonest first), so small models don't have to sort.
           .sort((a, b) => Number(b.isYourTurn) - Number(a.isYourTurn) || Number(b.blocked) - Number(a.blocked) || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9)),
+      }),
+      // What is holding cases up, already grouped, so the answer lists each case once with its exact reason.
+      getHoldUps: tool({
+        description: "Open cases that need attention, grouped into sections: Blocked, Customer notice missed, Due within 30 days.",
+        inputSchema: z.object({}),
+        execute: async () => {
+          const sections: Record<string, { material: string; waitingOn: string; stage: string; reason: string }[]> = {};
+          for (const card of await boardCards()) {
+            const { attention, reason } = holdUp(card);
+            if (!attention || !reason) continue;
+            (sections[attention] ??= []).push({
+              material: card.material,
+              waitingOn: card.waitingOn === user.id ? "you" : nameOf(card.waitingOn)?.name.split(" ")[0] ?? "nobody",
+              stage: stages.find(st => st.id === card.stage)?.label ?? card.stage,
+              reason,
+            });
+          }
+          return ["Blocked", "Customer notice missed", "Due within 30 days"].filter(t => sections[t]).map(title => ({ title, cases: sections[title] }));
+        },
       }),
       // The same numbers the Analytics page shows.
       getAnalytics: tool({
