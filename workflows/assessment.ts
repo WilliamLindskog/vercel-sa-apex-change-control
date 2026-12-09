@@ -2,7 +2,7 @@ import { WorkflowAgent } from "@ai-sdk/workflow";
 import { Output, stepCountIs } from "ai";
 import { ApexConnectionError, apexSession, checkConnection, type Scenario, type SourceRecord, type SystemCall } from "@/lib/apex-systems";
 import { AGENT_INSTRUCTIONS, agentGatewayOptions, agentPrompt, agentTools, modelPlan, policyCheckedRun, rulesOnlyRun, runAgentTool, type AgentToolName, type StepMeta } from "@/lib/assessment";
-import { assessmentSchema, getChange, type AssessmentRun, type ProgressItem } from "@/lib/case";
+import { assessmentSchema, getChange, REPLAYED_MODEL, type AssessmentRun, type ProgressItem } from "@/lib/case";
 
 // The durable assessment, run inside the case workflow. What makes it durable:
 //   - every lookup in Apex's systems is its own step: retried on its own, and never repeated once it succeeded;
@@ -25,7 +25,7 @@ export async function durableAssessment(
   // rulesOnly: replaying a case's earlier history when it starts part-way through. No model, no spend.
   if (input.rulesOnly) {
     await onProgress({ system: "Policy", label: "Checking the records with the policy rules", ok: true });
-    return rulesOnlyStep(input.caseId, input.scenario, "Policy rules", "Earlier assessment, replayed with the policy rules when the case was loaded.", plan.startedAt);
+    return rulesOnlyStep(input.caseId, input.scenario, REPLAYED_MODEL, "Earlier assessment, replayed with the policy rules when the case was loaded.", plan.startedAt);
   }
   if (!plan.useModel) {
     await onProgress({ system: "Policy", label: "Checking the records with the policy rules", ok: true });

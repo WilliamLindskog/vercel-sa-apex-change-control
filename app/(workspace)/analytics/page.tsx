@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DemoScenario } from "@/app/ui/demo-scenario";
 import Link from "next/link";
 import { Suspense } from "react";
+import { aiActivity } from "@/lib/board";
 import { analytics, periods, productLines, type Period, type ProductLine } from "@/lib/analytics";
 import { requireUser } from "@/lib/session";
 import "./analytics.css";
@@ -27,7 +28,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
   const params = await searchParams;
   const period = (params.period && params.period in periods ? params.period : "ytd") as Period;
   const line = productLines.includes(params.line as ProductLine) ? params.line as ProductLine : undefined;
-  const a = await analytics({ period, line });
+  const [a, live] = await Promise.all([analytics({ period, line }), aiActivity()]);
   const href = (next: { period?: Period; line?: ProductLine | null }) => {
     const p = next.period ?? period, l = next.line === null ? undefined : next.line ?? line;
     return `/analytics?period=${p}${l ? `&line=${encodeURIComponent(l)}` : ""}`;
@@ -100,6 +101,10 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
           </svg>
           <span><strong>{usd(a.ai.costUsd, 2)}</strong><small>of {usd(a.ai.budgetUsd)}</small></span>
         </div>
+        <p className="an-foot">
+          {live.checks === 0 ? "No impact checks run yet" : <>Latest checks: {live.byModel} of {live.checks} by AI{live.fellBack > 0 && <>, {live.fellBack} by the policy rules</>}</>}
+          {live.reasons.map(r => <small key={r} className="an-why">Why: {r}</small>)}
+        </p>
       </section>
     </div>
   </main>;

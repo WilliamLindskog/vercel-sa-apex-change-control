@@ -79,6 +79,13 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
 // One command applied to the case: checked against the rules, then recorded. Live commands and replayed
 // history both come through here, so a case that starts part-way can never be in a state the rules forbid.
 async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
+  const next = await applyRules(state, command);
+  // Replayed history has no request ID: only what a person did gets a log line.
+  if (command.requestId) await logAction(next, command);
+  return next;
+}
+
+async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
   const rejection = rejectionFor(state, command);
   if (rejection) {
     state = recordRejection(state, command, rejection);
@@ -173,6 +180,20 @@ async function publish(state: CaseState) {
   const writer = getWritable<CaseState>().getWriter();
   await writer.write(state);
   writer.releaseLock();
+}
+
+// One log line per action, searchable in Vercel's logs by caseId, runId, person or outcome.
+// durationMs runs from the click to the result, so it includes the impact check for an assess.
+async function logAction(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>) {
+  "use step";
+  const outcome = state.outcomes?.find(o => o.requestId === command.requestId);
+  const result = !outcome ? "unknown" : !outcome.accepted ? "rejected" : outcome.failed ? "failed" : "done";
+  console.info("apex_case_action", JSON.stringify({
+    caseId: state.caseId, runId: state.runId, action: command.type, by: command.actor, requestId: command.requestId, outcome: result,
+    reason: outcome?.reason ?? outcome?.failed,
+    ...(command.type === "assess" && result === "done" ? { mode: state.assessment?.mode, model: state.assessment?.model, fallbackReason: state.assessment?.fallbackReason } : {}),
+    durationMs: Date.now() - Date.parse(command.at),
+  }));
 }
 
 async function recordAudit(caseId: string, entry: Record<string, unknown>) {
