@@ -9,7 +9,7 @@
 .lp-bar { position: fixed; inset: 0 0 auto; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; height: 72px; padding: 0 calc(var(--gutter) + var(--inset)); background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(12px); }
 .lp-brand { color: var(--ink); text-decoration: none; }
 .lp-bar nav { display: flex; gap: clamp(18px, 3vw, 36px); }
-.lp-bar nav a { color: var(--ink-2); font-size: 15px; font-weight: 500; text-decoration: none; transition: color .2s; }
+.lp-bar nav a { color: var(--ink-2); font-size: 17px; font-weight: 500; text-decoration: none; transition: color .2s; }
 .lp-bar nav a:hover { color: var(--ink); text-decoration: underline; }
 
 /* Chapters: framed panels with breathing room between them */
