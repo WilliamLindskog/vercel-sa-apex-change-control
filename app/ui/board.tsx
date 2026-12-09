@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarView } from "@/app/ui/calendar";
 import type { BoardCard } from "@/lib/board";
 import { stages, type Stage } from "@/lib/cases";
@@ -12,9 +12,6 @@ import type { User } from "@/lib/users";
 const LIMIT = { desk: 5, phone: 3, doneDesk: 3, donePhone: 2 };
 const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTime() - now) / 86_400_000);
 
-// What each stage asks of the person whose turn it is.
-const ask: Partial<Record<Stage, string>> = { new: "Run the impact check", review: "Assess and sign off", ready: "Send the plan" };
-
 // Moves a drag may trigger on a case. Each one is a real case command, checked again by the workflow.
 const allowedMoves: Partial<Record<`${Stage}>${Stage}`, { command: "assess" | "route"; label: string }>> = {
   "new>assessing": { command: "assess", label: "Running the impact check…" },
@@ -22,7 +19,7 @@ const allowedMoves: Partial<Record<`${Stage}>${Stage}`, { command: "assess" | "r
 };
 const whyNot = (from: Stage, to: Stage) =>
   to === "review" || to === "ready" ? "Sign-offs happen on the case page: Technical, then Quality, then Regulatory."
-  : to === "done" ? "All three plans must be approved before the plan can be sent."
+  : to === "done" ? "Only cases in Ready to send can move to Done. Technical, Quality and Regulatory sign off first, on the case page."
   : to === "assessing" && from !== "new" ? "This case has already been checked. Run it again from the case page."
   : "Cases only move forward.";
 
@@ -38,6 +35,13 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   // A notice can carry one confirming action: the move waits until the person presses it.
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "warn"; confirm?: { label: string; run: () => void } } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  // A notice belongs to the view it came from, and a plain warning fades after a few seconds.
+  useEffect(() => setNotice(null), [view]);
+  useEffect(() => {
+    if (notice?.tone !== "warn" || notice.confirm) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const [opened, setOpened] = useState<Stage[]>([]);
 
   function move(card: BoardCard, to: Stage) {
@@ -93,9 +97,11 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       : (a, b) => Number(b.waitingOn === userId) - Number(a.waitingOn === userId) || Date.parse(a.due) - Date.parse(b.due));
     // CSS hides the cards past the limit for the screen size; the button appears only when that hides any.
     const open = opened.includes(stage.id);
+    const yours = list.filter(c => c.waitingOn === userId).length;
     const over = [list.length > (done ? LIMIT.doneDesk : LIMIT.desk) && "is-over-desk", list.length > (done ? LIMIT.donePhone : LIMIT.phone) && "is-over-phone"].filter(Boolean).join(" ");
-    return <section key={stage.id} className={`board-col is-${stage.id} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
-      <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count">{list.length}</span></header>
+    return <section key={stage.id} className={`board-col is-${stage.id} ${yours ? "has-yours" : ""} ${over === stage.id ? "is-over" : ""}`} aria-label={stage.label} {...drop(stage.id)}>
+      <header><span className={`board-dot is-${stage.id}`} aria-hidden="true" /><h2>{stage.label}</h2><span className="board-count" aria-label={`${list.length} ${list.length === 1 ? "case" : "cases"}`}>{list.length}</span></header>
+      {yours > 0 && <p className="board-yours">{yours} {yours === 1 ? "needs" : "need"} you</p>}
       <div className={`board-cards ${open ? "is-open" : ""}`}>
         {list.map(card => <CardView key={card.id} card={card} now={now} userId={userId} waitingName={nameOf(card.waitingOn)} pending={pending === card.id} {...dragProps(card)} />)}
         {list.length === 0 && <p className="board-empty">Nothing here</p>}
@@ -107,7 +113,6 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   return <>
     <div className="board-head">
       <h1>Supplier changes</h1>
-      <Bell cards={mine} now={now} />
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>
     {notice && <p className={`board-notice is-${notice.tone}`} role="status">
@@ -120,32 +125,6 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   </>;
 }
 
-// The cases waiting on you, behind a bell, soonest deadline first. Each one opens its case.
-function Bell({ cards, now }: { cards: BoardCard[]; now: number }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent | KeyboardEvent) => { if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", close); document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
-  }, [open]);
-  const sorted = [...cards].sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
-  return <div className="bell" ref={ref}>
-    <button className="bell-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true" aria-label={`${cards.length} ${cards.length === 1 ? "case needs" : "cases need"} you`}>
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8.5a5 5 0 0 1 10 0c0 4 1.5 5.5 1.5 5.5h-13S5 12.5 5 8.5Z" /><path d="M8.5 16.5a1.6 1.6 0 0 0 3 0" /></svg>
-      {cards.length > 0 && <span className="bell-badge">{cards.length}</span>}
-    </button>
-    {open && <div className="bell-pop" role="menu">
-      <p className="bell-title">Your turn</p>
-      {sorted.length === 0 && <p className="bell-empty">Nothing needs you right now.</p>}
-      {sorted.map(card => {
-        const body = <><strong>{card.material}</strong><span>{ask[card.stage] ?? card.note}</span><em className={daysUntil(card.due, now) < 30 ? "is-soon" : undefined}>{daysUntil(card.due, now)}d</em></>;
-        return <Link key={card.id} role="menuitem" href={`/cases/${card.id}`} className="bell-item" onClick={() => setOpen(false)}>{body}</Link>;
-      })}
-    </div>}
-  </div>;
-}
 
 function CardView({ card, now, userId, waitingName, pending, onDragStart, onDragEnd }: { card: BoardCard; now: number; userId: string; waitingName?: string; pending: boolean; onDragStart: () => void; onDragEnd: () => void }) {
   const days = daysUntil(card.due, now);

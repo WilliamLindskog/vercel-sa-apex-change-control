@@ -13,7 +13,7 @@
 .cw-becomes { display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; }
 .cw-head-side { display: flex; align-items: center; gap: 12px; }
 .cw-days { color: var(--ink-3); font-size: 13.5px; }
-.cw-days strong { color: var(--marigold-deep); font: 500 22px/1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 36; }
+.cw-days strong { color: var(--marigold-ink); font: 500 22px/1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 36; }
 .cw-head-side .pill { padding: 4px 12px; font-size: 13px; }
 
 /* 1. Process */
@@ -164,10 +164,11 @@ button.cw-node:hover { transform: translateX(3px); box-shadow: 0 0 0 1px var(--l
 }
 
 /* "Latest" in the next-step card: the last few case events, so a waiting person sees what happened. */
+.cw-latest .cw-label { color: var(--ink-2); }
 .cw-latest { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .cw-latest ol { display: grid; gap: 6px; margin-top: 6px; }
 .cw-latest li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 13px; line-height: 1.4; }
-.cw-latest time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.cw-latest time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cw-latest span { color: var(--ink-2); }
 
 /* Evidence grid: products down, systems across, record chips in each cell */
@@ -243,7 +244,7 @@ button.as-row:hover { background: var(--ground); }
 .ev-chip.is-Regulatory { background: var(--sage-bg); color: var(--sage); }
 .ev-chip.is-SUP { background: var(--sunken); color: var(--ink-2); }
 .as-how { border-top: 1px solid var(--line); padding-top: 10px; }
-.as-how summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-3); font-size: 12.5px; cursor: pointer; list-style: none; }
+.as-how summary { display: flex; min-height: 24px; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-3); font-size: 12.5px; cursor: pointer; list-style: none; }
 .as-how summary::-webkit-details-marker { display: none; }
 .as-how summary::before { content: "▸"; color: var(--ink-3); transition: transform .15s; }
 .as-how[open] summary::before { transform: rotate(90deg); }

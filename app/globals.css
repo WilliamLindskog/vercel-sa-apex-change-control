@@ -129,7 +129,7 @@ button:disabled { cursor: not-allowed; }
 .sidebar-nav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; }
 .sidebar-heading { margin: 22px 10px 6px; color: var(--shell-ink); font-size: 13px; font-weight: 600; opacity: .8; }
 .sidebar-nav > a + a { margin-top: 2px; }
-.sidebar-fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 10px); padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.sidebar-fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 10px); min-height: 24px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .sidebar-fold:hover { opacity: 1; color: var(--ink); }
 .sidebar-fold svg { width: 14px; height: 14px; transform: rotate(-90deg); transition: transform .2s; }
 .sidebar-fold[aria-expanded="false"] svg { transform: rotate(180deg); }
@@ -154,7 +154,7 @@ button:disabled { cursor: not-allowed; }
 .app-main { min-width: 0; }
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 36px; border-bottom: 1px solid var(--line); background: var(--ground); }
 .breadcrumb { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 14.5px; }
-.breadcrumb a { text-decoration: none; }
+.breadcrumb a { display: inline-block; padding-block: 2px; text-decoration: none; }
 .breadcrumb a:hover { color: var(--ink); text-decoration: underline; }
 .breadcrumb [aria-current] { color: var(--ink); font-weight: 600; }
 .topbar-tools { display: flex; align-items: center; gap: 16px; }
