@@ -13,6 +13,14 @@ When a supplier changes or discontinues a raw material (an ingredient Apex buys)
 
 > **Demo environment.** Apex is a fictional company and every case, product and person is made up. Sign-in is a role switcher, and the demo scenario stands in for Apex's real systems.
 
+## For reviewers
+
+1. **Sign in:** open the live app, click Sign in and pick a person. There are no passwords. Peter Hansen is a good start: he leads a change from supplier notice to sent plan.
+2. **Start fresh:** when a case has no actions left, sign out (account menu, lower left), click **Reset demo** at the bottom of the sign-in page and enter the code **`apex-9c732b`**.
+3. **What a reset does:** all 11 cases go back to their start, for everyone using the demo. Each case keeps its history, with a marked "Demo reset" line.
+
+The reset code is shared here on purpose: this is a demo with made-up data, and the code only stops a stray click from resetting every case.
+
 ## How a case moves
 
 1. **Supplier notice.** A supplier announces a change to a raw material, with a date when the old one ends.
@@ -49,7 +57,7 @@ Names start with the letter of the role (Peter and Paula are Product Managers, L
 - **Connections:** Apex's systems with live activity from real lookups (lookups, response time, last read), and the tools people will connect in phase 2 through Vercel Connect.
 - **Mango:** the team assistant, a small monkey in the lower right, that reads the same board and analytics data. It prioritises your day, drafts check-ins and drafts reports. It only drafts; people send. Each draft offers Send in Slack, which explains that Slack comes in phase 2 (Vercel Connect) until it is connected.
 - **Demo scenario:** one setting in the top bar of every page that stands in for the state of Apex's systems (all normal, EU record missing, quality system down). Every impact check run after you change it uses it; a case shows when its result came from a different scenario. Every case responds to every scenario: each has an EU product, and a case whose plan is already sent can be reopened ("Reopen and check again"), which withdraws the plan and clears the sign-offs so everyone confirms again.
-- **Landing and news:** a public front page with news articles (`/news/...`), the sign-in menu, and a code-protected **Reset demo** link in the footer that puts every case back at its start (`DEMO_RESET_CODE`).
+- **Landing and news:** a public front page with news articles (`/news/...`), the sign-in menu, and a **Reset demo** link in the footer that puts every case back at its start. The code is in [For reviewers](#for-reviewers); the app reads it from `DEMO_RESET_CODE`, so the two must match if it changes.
 
 ## Architecture
 

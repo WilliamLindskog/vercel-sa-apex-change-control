@@ -51,12 +51,13 @@ export async function signOut() {
 }
 
 // Demo reset, from the landing footer: puts every case back where its story starts, so a reviewer
-// (or a rehearsal) begins fresh. Needs the reset code (DEMO_RESET_CODE), so visitors can't wipe each other's work.
+// (or a rehearsal) begins fresh. Needs the reset code (DEMO_RESET_CODE). The code is shared in the README on purpose:
+// it only stops a stray click from resetting every case, and each case keeps its history.
 export type ResetResult = { ok: boolean; message: string } | null;
 
 function resetCodeMatches(given: string) {
   const code = process.env.DEMO_RESET_CODE ?? (process.env.VERCEL ? "" : "local-reset");
-  const a = Buffer.from(given), b = Buffer.from(code);
+  const a = Buffer.from(given.trim()), b = Buffer.from(code);
   return code.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
 
