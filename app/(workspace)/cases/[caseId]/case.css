@@ -229,6 +229,7 @@ button.cw-node:hover { transform: translateX(3px); box-shadow: 0 0 0 1px var(--l
 button.as-row { cursor: pointer; transition: background-color .15s; }
 button.as-row:hover { background: var(--ground); }
 .as-row.is-uncertain { background: var(--rose-bg); }
+.as-row.is-uncertain .as-name small { color: var(--ink-2); }
 .as-product { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .as-product strong { overflow: hidden; font: 500 14.5px/1.25 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 36; text-overflow: ellipsis; }
 .as-name { display: grid; gap: 2px; min-width: 0; }
