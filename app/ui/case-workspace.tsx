@@ -19,7 +19,7 @@ type View = "unassessed" | "review" | "ready" | "routed" | "blocked";
 type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "route" };
 
 const statusLabel: Record<Disposition, string> = { qualified: "Qualified", requalification_required: "Re-test", unaffected: "Not affected", uncertain: "Can't decide" };
-const viewLabel: Record<View, string> = { unassessed: "Not assessed", review: "In review", ready: "Ready to send", routed: "Plan sent", blocked: "Blocked" };
+const viewLabel: Record<View, string> = { unassessed: "Not assessed", review: "In review", ready: "To send", routed: "Plan sent", blocked: "Blocked" };
 // Evidence grid columns: the three systems of record.
 const evSystems = ["ERP", "QMS", "Regulatory"] as const;
 const evLabel: Record<(typeof evSystems)[number], string> = { ERP: "SAP", QMS: "Veeva", Regulatory: "Regulatory" };

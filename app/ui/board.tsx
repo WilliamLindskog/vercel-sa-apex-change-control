@@ -36,7 +36,7 @@ const allowedMoves: Partial<Record<`${Stage}>${Stage}`, { command: "assess" | "r
 };
 const whyNot = (from: Stage, to: Stage) =>
   to === "review" || to === "ready" ? "Sign-offs happen on the case page: Technical, then Quality, then Regulatory."
-  : to === "done" ? "Only cases in Ready to send can move to Done. Technical, Quality and Regulatory sign off first, on the case page."
+  : to === "done" ? "Only cases in To send can move to Done. Technical, Quality and Regulatory sign off first, on the case page."
   : to === "assessing" && from !== "new" ? "This case has already been checked. Run it again from the case page."
   : "Cases only move forward.";
 
