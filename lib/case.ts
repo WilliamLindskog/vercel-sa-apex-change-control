@@ -137,10 +137,8 @@ export const getChange = (id: string) => {
 
 // The case the demo script walks through, and the one the AI test set runs against.
 export const supplierChange = getChange("SCC-2026-041");
-export const supplierDocuments = supplierChange.documents;
 
-const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-export const displayDate = shortDate;
+export const displayDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // What a reviewer would typically write, drafted from the impact check. Used to prefill the sign-off box,
 // and as the note on sign-offs replayed when a case starts part-way through.
