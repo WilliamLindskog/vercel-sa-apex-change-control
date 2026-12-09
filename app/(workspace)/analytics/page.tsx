@@ -110,7 +110,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
   </main>;
 }
 
-const stageLabel = { new: "New", review: "In review", ready: "Ready to send" } as const;
+const stageLabel = { new: "New", review: "In review", ready: "To send" } as const;
 
 // One small horizontal bar chart: a label, a bar, the number.
 function Bars({ title, items, total }: { title: string; items: { label: string; value: number; tone?: string }[]; total?: number }) {

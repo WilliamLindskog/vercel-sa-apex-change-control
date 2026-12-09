@@ -6,7 +6,7 @@ export const stages: { id: Stage; label: string }[] = [
   { id: "new", label: "New" },
   { id: "assessing", label: "Checking" },
   { id: "review", label: "In review" },
-  { id: "ready", label: "Ready to send" },
+  { id: "ready", label: "To send" },
   { id: "done", label: "Done" },
 ];
 
