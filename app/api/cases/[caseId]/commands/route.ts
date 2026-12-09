@@ -11,11 +11,13 @@ import { currentUser } from "@/lib/session";
 import { reviewOrder, type ReviewRole } from "@/lib/users";
 
 const snapshot = { runId: z.string().min(1), version: z.number().int().positive() };
+// Chosen by the browser so it can find out what happened to its own action (see CaseState.outcomes).
+const request = { requestId: z.string().regex(/^[\w-]{8,64}$/).optional() };
 
 const body = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("assess") }),
-  z.object({ type: z.literal("sign"), ...snapshot, role: z.enum(reviewOrder as [ReviewRole, ...ReviewRole[]]), note: z.string().trim().min(3).max(600) }),
-  z.object({ type: z.literal("route"), ...snapshot }),
+  z.object({ type: z.literal("assess"), ...request }),
+  z.object({ type: z.literal("sign"), ...snapshot, ...request, role: z.enum(reviewOrder as [ReviewRole, ...ReviewRole[]]), note: z.string().trim().min(3).max(600) }),
+  z.object({ type: z.literal("route"), ...snapshot, ...request }),
   z.object({ type: z.literal("scenario"), scenario: z.enum(["normal", "missing-eu-qualification", "qms-outage"]) }),
 ]);
 
@@ -35,27 +37,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
   }
   const at = new Date().toISOString();
 
-  switch (command.type) {
-    case "assess":
-      {
-        const chosen = (await cookies()).get(SCENARIO_COOKIE)?.value;
-        await sendCommand(caseId, { type: "assess", by: user.name, actor: user.id, at, scenario: isScenario(chosen) ? chosen : "normal" });
-      }
-      break;
-    case "sign":
-      await sendCommand(caseId, { ...command, reviewer: user.name, actor: user.id, at });
-      break;
-    case "route":
-      await sendCommand(caseId, { ...command, by: user.name, actor: user.id, to: PLAN_RECIPIENTS, at });
-      break;
-    case "scenario":
-      try {
-        await restartCase(caseId, command.scenario, { id: user.id, name: user.name });
-      } catch (error) {
-        if (error instanceof HistoryUnavailableError) return NextResponse.json({ error: error.message }, { status: 503 });
-        throw error;
-      }
-      break;
+  // If the case service fails, say so plainly. Retrying is safe: the case rules reject a repeated sign-off or send.
+  try {
+    await dispatch(caseId, command, user, at);
+  } catch (error) {
+    if (error instanceof HistoryUnavailableError) return NextResponse.json({ error: error.message }, { status: 503 });
+    console.error("apex_case_command_failed", JSON.stringify({ caseId, type: command.type, by: user.id, error: error instanceof Error ? error.message : String(error) }));
+    return NextResponse.json({ error: "That didn't go through: the case service didn't respond. Try again in a moment." }, { status: 503 });
   }
   return NextResponse.json({ accepted: true });
+}
+
+async function dispatch(caseId: string, command: z.infer<typeof body>, user: { id: string; name: string }, at: string) {
+  switch (command.type) {
+    case "assess": {
+      const chosen = (await cookies()).get(SCENARIO_COOKIE)?.value;
+      return sendCommand(caseId, { type: "assess", by: user.name, actor: user.id, requestId: command.requestId, at, scenario: isScenario(chosen) ? chosen : "normal" });
+    }
+    case "sign":
+      return sendCommand(caseId, { ...command, reviewer: user.name, actor: user.id, at });
+    case "route":
+      return sendCommand(caseId, { ...command, by: user.name, actor: user.id, to: PLAN_RECIPIENTS, at });
+    case "scenario":
+      return restartCase(caseId, command.scenario, { id: user.id, name: user.name });
+  }
 }

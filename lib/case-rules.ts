@@ -1,4 +1,4 @@
-import type { CaseState, SupplierChange } from "./case";
+import type { CaseState, Outcome, SupplierChange } from "./case";
 import { reviewOrder, type ReviewRole } from "./users";
 import type { CaseCommand } from "@/workflows/supplier-change-case";
 
@@ -42,4 +42,27 @@ export function rejectionFor(state: CaseState, command: CaseCommand): string | n
     default:
       return null;
   }
+}
+
+// The most outcomes a case remembers. The browser looks for its own request within seconds, so a short list is enough.
+const MAX_OUTCOMES = 20;
+type Acting = Exclude<CaseCommand, { type: "close" }>;
+const actorOf = (command: Acting) => command.actor;
+const remember = (state: CaseState, outcome: Outcome): Outcome[] => [...(state.outcomes ?? []), outcome].slice(-MAX_OUTCOMES);
+
+// A rejected action is recorded (history line and outcome) but changes nothing else. In particular the
+// version stays the same: the case didn't change, so other people's open pages are still current.
+export function recordRejection(state: CaseState, command: Acting, reason: string): CaseState {
+  const by = actorOf(command);
+  return {
+    ...state,
+    log: [...state.log, { at: command.at, text: `Rejected: ${reason}`, by, kind: "rejected" }],
+    outcomes: command.requestId ? remember(state, { requestId: command.requestId, action: command.type, accepted: false, reason, by, at: command.at }) : state.outcomes,
+  };
+}
+
+// An accepted action: remembered by its request ID, so the person who sent it knows it went through.
+export function recordAcceptance(state: CaseState, command: Acting): CaseState {
+  if (!command.requestId) return state;
+  return { ...state, outcomes: remember(state, { requestId: command.requestId, action: command.type, accepted: true, by: actorOf(command), at: command.at }) };
 }

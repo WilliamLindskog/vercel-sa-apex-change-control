@@ -217,10 +217,16 @@ export type CaseState = {
   // The case history. It outlives a reset: a new run starts with the earlier entries and a "reset" marker,
   // so nothing that happened on a case is ever dropped from its record.
   log: LogEntry[];
+  // What happened to each recent action, by the request ID the browser sent with it: accepted, or rejected
+  // and why. The page reads this to tell the person, instead of reading the history text. Missing on runs
+  // started before it existed.
+  outcomes?: Outcome[];
 };
+
+export type Outcome = { requestId: string; action: "assess" | "sign" | "route"; accepted: boolean; reason?: string; by?: string; at: string };
 
 // One line of case history. by is the user ID of whoever acted (names can change; IDs don't);
 // it is missing for system events such as "Case opened" or a demo reset.
-export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" };
+export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" };
 
 export const marketLabel = (market: string) => (market === "EU" ? "EMEA" : "United States");

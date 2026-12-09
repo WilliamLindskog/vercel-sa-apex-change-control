@@ -4,7 +4,7 @@ import { scenarioLabel } from "@/lib/demo-scenario";
 import { defaultNote, getChange, type CaseState, type LogEntry, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
 import type { Carried } from "@/lib/case-history";
-import { invalidateAssessment, rejectionFor } from "@/lib/case-rules";
+import { invalidateAssessment, recordAcceptance, recordRejection, rejectionFor } from "@/lib/case-rules";
 import { durableAssessment } from "./assessment";
 
 // One durable workflow run is one supplier-change case. It holds the case until people act on it:
@@ -16,10 +16,11 @@ import { durableAssessment } from "./assessment";
 // can find the case without storing a run ID anywhere.
 
 // by / reviewer is the person's name, as shown in the history; actor is their user ID, kept on every entry.
+// requestId is chosen by the browser, so it can find out what happened to its own action.
 export type CaseCommand =
-  | { type: "assess"; by: string; actor?: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
-  | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; note: string; at: string }
-  | { type: "route"; runId?: string; version?: number; by: string; actor?: string; to: string; at: string }
+  | { type: "assess"; by: string; actor?: string; requestId?: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
+  | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; requestId?: string; note: string; at: string }
+  | { type: "route"; runId?: string; version?: number; by: string; actor?: string; requestId?: string; to: string; at: string }
   | { type: "close"; by: string; at: string };
 
 
@@ -50,6 +51,7 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
     routed: null,
     aiRuns: { day: new Date().toISOString().slice(0, 10), count: 0 },
     progress: [],
+    outcomes: [],
     log: [{ at: opened, text: `Case opened${input.scenario === "normal" ? "" : ` (scenario: ${input.scenario})`}` }],
   };
   await publish(state);
@@ -79,10 +81,11 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
 async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
   const rejection = rejectionFor(state, command);
   if (rejection) {
-    state = { ...state, version: state.version + 1, log: [...state.log, { at: command.at, text: `Rejected: ${rejection}`, by: command.actor }] };
+    state = recordRejection(state, command, rejection);
     await publish(state);
     return state;
   }
+  state = recordAcceptance(state, command);
 
   if (command.type === "assess") {
     // The demo scenario is chosen when the assessment is run (the state of Apex's systems right now).

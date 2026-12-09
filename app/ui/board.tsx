@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { sendCaseAction } from "@/app/ui/case-action";
 import { askMango, HelperAvatar } from "@/app/ui/assistant";
 import { CalendarView } from "@/app/ui/calendar";
 import type { BoardCard } from "@/lib/board";
@@ -61,16 +62,12 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   async function apply(card: BoardCard, move: { command: "assess" | "route"; label: string }) {
     setPending(card.id); setNotice({ text: move.label, tone: "info" });
     try {
-      const response = await fetch(`/api/cases/${card.id}/commands`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: move.command, runId: card.runId, version: card.version }) });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "That move didn't go through.");
       // Wait for the workflow to apply it, then re-read the board from the server.
-      for (let i = 0; i < 120; i++) {
-        await new Promise(resolve => setTimeout(resolve, 800));
-        const state = await fetch(`/api/cases/${card.id}`, { cache: "no-store" }).then(r => r.json());
-        if (state.version > (card.version ?? 0) && !state.assessing) break;
-        if (i === 2) router.refresh(); // show it in the Checking impact column while it runs
-      }
-      setNotice(null);
+      let reads = 0;
+      const { rejected } = await sendCaseAction(card.id, { type: move.command }, { runId: card.runId, version: card.version }, () => {
+        if (++reads === 3) router.refresh(); // show it in the Checking impact column while it runs
+      });
+      setNotice(rejected ? { text: `Not accepted: ${rejected}.`, tone: "warn" } : null);
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "That move didn't go through.", tone: "warn" });
     } finally {

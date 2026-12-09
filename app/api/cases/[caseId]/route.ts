@@ -9,8 +9,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cas
   const { caseId } = await params;
   if (!isCase(caseId)) return NextResponse.json({ error: "Case not found." }, { status: 404 });
 
-  const runId = await openCase(caseId);
-  const state = await latestState(runId);
-  if (!state) return NextResponse.json({ error: "The case is starting. Try again in a moment." }, { status: 503 });
-  return NextResponse.json(state, { headers: { "cache-control": "no-store" } });
+  try {
+    const runId = await openCase(caseId);
+    const state = await latestState(runId);
+    if (!state) return NextResponse.json({ error: "The case is starting. Try again in a moment." }, { status: 503 });
+    return NextResponse.json(state, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    // A bare 500 tells nobody anything. Log the cause, and tell the person what to do.
+    console.error("apex_case_read_failed", JSON.stringify({ caseId, error: error instanceof Error ? error.message : String(error) }));
+    return NextResponse.json({ error: "The case couldn't be loaded just now. Try again in a moment." }, { status: 503 });
+  }
 }

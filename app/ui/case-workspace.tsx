@@ -7,6 +7,7 @@ import type { AssessmentRun, CaseState, Disposition, Finding } from "@/lib/case"
 import { defaultNote, displayDate, getChange, type SupplierChange } from "@/lib/case";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
 import { askMango, HelperAvatar } from "@/app/ui/assistant";
+import { sendCaseAction } from "@/app/ui/case-action";
 import { whatMaterialDoes, whatProductIs } from "@/lib/catalogue";
 import { DemoScenario, useDemoScenario } from "@/app/ui/demo-scenario";
 import { scenarioLabel } from "@/lib/demo-scenario";
@@ -73,24 +74,14 @@ function useCase(caseId: string) {
     setBusy(true); setError("");
     const before = state;
     try {
-      const response = await fetch(`/api/cases/${caseId}/commands`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...command, runId: before?.runId, version: before?.version }) });
-      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "That action didn't go through. Try again.");
-      for (let i = 0; i < 180; i++) {
-        await new Promise(resolve => setTimeout(resolve, i < 10 ? 300 : 700));
-        const next = await load();
-        const moved = !before || next.runId !== before.runId || next.version > before.version;
-        if (moved && !next.assessing) {
-          const last = next.log.at(-1)?.text ?? "";
-          if (last.startsWith("Rejected: ")) setError(`Not accepted: ${last.slice(10)}.`);
-          break;
-        }
-      }
+      const { rejected } = await sendCaseAction(caseId, command, before, next => { latest.current = next; setState(next); });
+      if (rejected) setError(`Not accepted: ${rejected}.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "That action didn't go through. Try again.");
     } finally {
       setBusy(false);
     }
-  }, [caseId, load, state]);
+  }, [caseId, state]);
 
   return { state, error, busy, send };
 }

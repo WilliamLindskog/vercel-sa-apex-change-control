@@ -7,7 +7,7 @@ import { boardCards } from "@/lib/board";
 import { supplierChanges } from "@/lib/case";
 import { restartCase } from "@/lib/case-store";
 import { SESSION_COOKIE } from "@/lib/session";
-import { signSession } from "@/lib/session-token";
+import { SESSION_HOURS, signSession } from "@/lib/session-token";
 import { findUser } from "@/lib/users";
 
 // Back to the page someone asked for, but signing in always opens the board, not a remembered view.
@@ -20,7 +20,7 @@ async function setSession(userId: string) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 8,
+    maxAge: SESSION_HOURS * 60 * 60,
   });
 }
 

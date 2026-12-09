@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { assignedActor, invalidateAssessment, rejectionFor } from "../lib/case-rules";
+import { assignedActor, invalidateAssessment, recordAcceptance, recordRejection, rejectionFor } from "../lib/case-rules";
 import type { CaseState, Finding, SignOff } from "../lib/case";
 import type { ReviewRole } from "../lib/users";
 
@@ -73,4 +73,29 @@ test("commands from a previous assessment or reset cannot approve the current pl
     assert.match(rejectionFor(state, { ...command, runId: state.runId, version: 0 }) ?? "", /case changed/);
     assert.match(rejectionFor(state, { ...command, runId: "old-run", version: state.version }) ?? "", /case changed/);
   }
+});
+
+describe("a rejected action", () => {
+  const command = { ...sign("Quality"), actor: "quinn", requestId: "req-quality-1" };
+  test("is recorded as a proper outcome, with the reason and who tried", () => {
+    const after = recordRejection(caseWith([]), command, "the Technical assessment must be signed off first");
+    assert.deepEqual(after.outcomes?.at(-1), { requestId: "req-quality-1", action: "sign", accepted: false, reason: "the Technical assessment must be signed off first", by: "quinn", at: "" });
+    assert.equal(after.log.at(-1)?.kind, "rejected");
+  });
+  test("doesn't change the version, so other people's open pages stay current", () => {
+    const before = caseWith(["Technical"]);
+    assert.equal(recordRejection(before, command, "no").version, before.version);
+    // Lisa's page still holds version 1; her next action isn't refused as "the case changed".
+    const lisa = { ...sign("Quality"), runId: "run", version: before.version };
+    assert.equal(rejectionFor(recordRejection(before, command, "no"), lisa), null);
+  });
+  test("an accepted action is remembered by its request ID", () => {
+    assert.equal(recordAcceptance(caseWith(["Technical"]), command).outcomes?.at(-1)?.accepted, true);
+  });
+  test("only the last 20 outcomes are kept", () => {
+    let state = caseWith([]);
+    for (let i = 0; i < 25; i++) state = recordAcceptance(state, { ...command, requestId: `req-${i}` });
+    assert.equal(state.outcomes?.length, 20);
+    assert.equal(state.outcomes?.[0].requestId, "req-5");
+  });
 });
