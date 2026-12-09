@@ -134,7 +134,7 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
 
   return <>
     <header className="topbar">
-      <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/cases">Board</Link><span aria-hidden="true">/</span><span aria-current="page">{change.id}</span></nav>
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/cases">Supplier changes</Link><span aria-hidden="true">/</span><span aria-current="page">{change.id}</span></nav>
       <DemoScenario />
     </header>
 

@@ -7,13 +7,13 @@ import { requireUser } from "@/lib/session";
 import { users } from "@/lib/users";
 import "./board.css";
 
-export const metadata: Metadata = { title: "Board" };
+export const metadata: Metadata = { title: "Supplier changes" };
 
-// One page, two views of the same cases (?view=calendar). The frame prerenders; the cases stream in,
+// One page, two views of the same cases: the board, and the timeline (?view=calendar). The frame prerenders; the cases stream in,
 // because they depend on who you are (whose turn) and on the live workflow.
 export default function BoardPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   return <>
-    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Cases</span></nav><DemoScenario /></header>
+    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Supplier changes</span></nav><DemoScenario /></header>
     <main className="page board-page">
       <Suspense fallback={<BoardSkeleton />}><Cases searchParams={searchParams} /></Suspense>
     </main>

@@ -113,6 +113,11 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
   return <>
     <div className="board-head">
       <h1>Supplier changes</h1>
+      {/* Two views of the same cases. Links, so each view has its own address to share or bookmark. */}
+      <nav className="view-switch" aria-label="View">
+        <Link href="/cases" aria-current={view === "board" ? "page" : undefined}>Board</Link>
+        <Link href="/cases?view=calendar" aria-current={view === "calendar" ? "page" : undefined}>Timeline</Link>
+      </nav>
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>
     {notice && <p className={`board-notice is-${notice.tone}`} role="status">

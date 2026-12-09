@@ -42,7 +42,7 @@ Names start with the letter of the role (Peter and Paula are Product Managers, L
 
 ## What's in it
 
-- **Board and Calendar:** every case by stage, with whose turn it is. The board is drag-to-advance where the case rules allow it, and the calendar runs from notice to end of supply. Every case is live: 11 supplier changes across Coatings, Plastics and Inks, each its own durable workflow with its own Product Manager and reviewers. Cases that start part-way replay their earlier steps through the same rules. A bell lists the cases waiting on you.
+- **Supplier changes (board and timeline):** every case by stage, with whose turn it is. The board is drag-to-advance where the case rules allow it, and the timeline runs from notice to end of supply. Every case is live: 11 supplier changes across Coatings, Plastics and Inks, each its own durable workflow with its own Product Manager and reviewers. Cases that start part-way replay their earlier steps through the same rules. Columns holding cases that wait on you say so under their title.
 - **Case page:** six stages (notice, impact check, technical, quality and regulatory assessments, plan sent), one Impact check card (each final product, its status, the notice period and the records behind it), then whose turn it is, with quick Ask Mango actions when the case waits on someone else.
 - **Products:** the registry of every final product by product line, read from SAP's product master and cached (`"use cache"`, tag `products`). Each row shows its markets, raw materials and any supplier-change case that touches it.
 - **Analytics:** simple charts of the same live cases: open cases by stage and product line, days until each change, cases decided per month, problems caught before sign-off, and AI spend.

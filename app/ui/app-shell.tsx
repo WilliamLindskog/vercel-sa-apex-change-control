@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ApexLogo, ApexMark } from "@/app/ui/apex-mark";
-import { BoardIcon, BoxIcon, BriefIcon, CalendarIcon, ChartIcon, ChevronIcon, PlugIcon } from "@/app/ui/icons";
+import { BoardIcon, BoxIcon, BriefIcon, ChartIcon, ChevronIcon, PlugIcon } from "@/app/ui/icons";
 import type { User } from "@/lib/users";
 
 // Small per-browser preferences: which panels are open.
@@ -27,13 +27,12 @@ export function AppShell({ accounts, account, helper, children }: { accounts: Us
   return <div className="app" data-collapsed={collapsed || undefined}>
     <aside className="sidebar">
       <div className="sidebar-top">
-        <Link href="/cases" className="sidebar-brand" aria-label="Apex, case board">{collapsed ? <ApexMark size={26} /> : <ApexLogo size={26} />}</Link>
+        <Link href="/cases" className="sidebar-brand" aria-label="Apex, supplier changes">{collapsed ? <ApexMark size={26} /> : <ApexLogo size={26} />}</Link>
         <button className="sidebar-toggle" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}><ChevronIcon direction={collapsed ? "right" : "left"} /></button>
       </div>
 
       <nav className="sidebar-nav" aria-label="Workspace">
-        {/* The active link depends on the URL's ?view=, which is only known at request time. */}
-        <Suspense fallback={<MainLinks collapsed={collapsed} calendar={false} />}><MainLinksFromUrl collapsed={collapsed} /></Suspense>
+        <MainLinks collapsed={collapsed} />
         <button className="sidebar-heading sidebar-fold" onClick={toggleTeam} aria-expanded={teamOpen} aria-controls="sidebar-team">Team<ChevronIcon /></button>
         {teamOpen && <ul className="sidebar-team" id="sidebar-team">
           {accounts.map(person => <li key={person.id} title={collapsed ? `${person.name}, ${person.title}` : undefined}>
@@ -56,19 +55,11 @@ function NavLink({ href, label, icon, active, collapsed }: { href: string; label
   return <Link href={href} aria-current={active ? "page" : undefined} title={collapsed ? label : undefined}>{icon}<span className="nav-label">{label}</span></Link>;
 }
 
-function MainLinksFromUrl({ collapsed }: { collapsed: boolean }) {
-  const pathname = usePathname();
-  const view = useSearchParams().get("view");
-  const calendar = pathname === "/cases" && view === "calendar";
-  return <MainLinks collapsed={collapsed} calendar={calendar} />;
-}
-
-// Board and Calendar are two views of the same cases; Products is what they can touch; Analytics is the numbers.
-function MainLinks({ collapsed, calendar }: { collapsed: boolean; calendar: boolean }) {
+// Supplier changes holds the board and the timeline of the same cases; Products is what they can touch; Analytics is the numbers.
+function MainLinks({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   return <>
-    <NavLink href="/cases" label="Board" icon={<BoardIcon />} active={pathname.startsWith("/cases") && !calendar} collapsed={collapsed} />
-    <NavLink href="/cases?view=calendar" label="Calendar" icon={<CalendarIcon />} active={calendar} collapsed={collapsed} />
+    <NavLink href="/cases" label="Supplier changes" icon={<BoardIcon />} active={pathname.startsWith("/cases")} collapsed={collapsed} />
     <NavLink href="/products" label="Products" icon={<BoxIcon />} active={pathname.startsWith("/products")} collapsed={collapsed} />
     <NavLink href="/analytics" label="Analytics" icon={<ChartIcon />} active={pathname.startsWith("/analytics")} collapsed={collapsed} />
     <NavLink href="/connections" label="Connections" icon={<PlugIcon />} active={pathname.startsWith("/connections")} collapsed={collapsed} />
