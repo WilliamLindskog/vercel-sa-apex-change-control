@@ -12,13 +12,9 @@
 .lp-bar nav a { color: var(--ink-2); font-size: 19px; font-weight: 500; text-decoration: none; transition: color .2s; }
 .lp-bar nav a:hover { color: var(--ink); text-decoration: underline; }
 
-/* Chapters: framed panels with breathing room between them */
-/* Each chapter sits in a taller "stop": it pins under the bar and holds still for a stretch of scrolling
-   before the next one starts to arrive. The stop's top is the anchor, so nav links land on the pinned view. */
-.landing main { --pin: 84px; --dwell: 0px; display: grid; gap: 10vh; padding: 0 var(--frame) 18vh; }
-.stop { min-width: 0; padding-top: var(--pin); view-timeline: --chapter block; }
-.stop::after { content: ""; display: block; height: var(--dwell); }
-.stop > .chapter { position: sticky; top: var(--pin); }
+/* Chapters: framed panels with breathing room between them. They scroll normally; only the hero animates, once, on load. */
+.landing main { display: grid; gap: 6vh; padding: 84px var(--frame) 12vh; }
+.stop { min-width: 0; scroll-margin-top: 84px; }
 .chapter { position: relative; isolation: isolate; display: flex; align-items: flex-end; height: calc(100svh - 104px); min-height: 520px; overflow: hidden; border-radius: 26px; background: var(--night); color: var(--cream); }
 .chapter-bg { z-index: -2; object-fit: cover; }
 .chapter-culture .chapter-bg { filter: sepia(.28) saturate(.9) brightness(.95); }
@@ -30,47 +26,12 @@
 .chapter h2 { font-size: clamp(56px, 8vw, 112px); line-height: .95; }
 .chapter-body > p { max-width: 40ch; margin-top: clamp(24px, 3.5vh, 40px); color: var(--cream-2); font-size: 19px; }
 
-/* Transitions: each chapter arrives its own way */
-
 /* Hero: one moment on load. The photo eases back, the headline rises. */
 .chapter-hero .chapter-bg { animation: hero-push 2.8s cubic-bezier(.16, 1, .3, 1) both; }
 .chapter-hero h1 { animation: rise 1.2s .2s cubic-bezier(.16, 1, .3, 1) both; }
 .chapter-hero .chapter-body > p { animation: rise 1.2s .45s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes hero-push { from { transform: scale(1.12); } }
 @keyframes rise { from { opacity: 0; transform: translateY(28px); } }
-
-@property --edge { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
-@property --top { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
-
-@supports (animation-timeline: view()) {
-  /* A short pause on each chapter, only where its arrival animation can play in it */
-  .landing main { --dwell: 25vh; }
-
-  /* Every chapter arrives with a feathered edge, so there is never a hard line between sections */
-
-  /* Headings wait until their section has mostly arrived, so two headings never overlap mid-transition */
-  .chapter-news h2, .chapter-history h2, .chapter-culture h2 { animation: heading-in linear both; animation-timeline: --chapter; animation-range: entry 65% entry 100%; }
-  @keyframes heading-in { from { opacity: 0; transform: translateY(24px); } }
-
-  /* News: a soft wipe in from the right; the cards slide in sideways one after another */
-  .chapter-news { mask-image: linear-gradient(to left, #000 var(--edge), transparent calc(var(--edge) + 35%)), linear-gradient(to bottom, transparent 0, #000 var(--top)); mask-composite: intersect; animation: wipe-left linear both; animation-timeline: --chapter; animation-range: entry 0% entry 100%; }
-  @keyframes wipe-left { from { --edge: -35%; --top: 45%; } to { --edge: 100%; --top: 0%; } }
-  .news-rail li { animation: card-slide linear both; animation-timeline: --chapter; animation-range: entry calc(30% + var(--i) * 10%) entry calc(80% + var(--i) * 6%); }
-  @keyframes card-slide { from { transform: translateX(30%); opacity: 0; } }
-
-  /* History: a soft circle opens from the centre while the photo pulls back */
-  .chapter-history { mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 var(--edge), transparent calc(var(--edge) + 40%)), linear-gradient(to bottom, transparent 0, #000 var(--top)); mask-composite: intersect; animation: iris linear both; animation-timeline: --chapter; animation-range: entry 0% entry 100%; }
-  @keyframes iris { from { --edge: -40%; --top: 45%; } to { --edge: 180%; --top: 0%; } }
-  .chapter-history .chapter-bg { animation: pull-back linear both; animation-timeline: --chapter; animation-range: entry 0% entry 100%; }
-  @keyframes pull-back { from { transform: scale(1.25); } }
-  .era-rail li { animation: slide-in linear both; animation-timeline: --chapter; animation-range: entry calc(55% + var(--i) * 7%) entry calc(85% + var(--i) * 7%); }
-  @keyframes slide-in { from { opacity: 0; transform: translateX(80px); } }
-
-  /* Culture: the whole scene dissolves in from a soft blur, then the values rise */
-  .chapter-culture { mask-image: linear-gradient(to bottom, transparent 0, #000 var(--top)); animation: dissolve linear both; animation-timeline: --chapter; animation-range: entry 0% entry 100%; }
-  @keyframes dissolve { from { opacity: 0; --top: 45%; } to { --top: 0%; } }
-  .values li { animation: rise linear both; animation-timeline: --chapter; animation-range: entry calc(70% + var(--i) * 10%) entry calc(95% + var(--i) * 5%); }
-}
 
 /* Horizontal rails */
 .rail { display: flex; gap: 2px; margin-top: 32px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: rgba(255, 240, 220, .35) transparent; }
@@ -104,6 +65,9 @@
 
 .lp-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 0 var(--frame) 32px; color: var(--ink-3); font-size: 13px; }
 .lp-footer a { color: var(--ink-2); }
+.lp-credits summary { cursor: pointer; text-decoration: underline; }
+.lp-credits[open] { flex-basis: 100%; }
+.lp-credits p { max-width: 80ch; margin-top: 6px; }
 
 /* Demo reset: quiet, for whoever runs the demo */
 .demo-reset-toggle { padding: 0; border: 0; background: none; color: var(--ink-3); font-size: 13px; text-decoration: underline; }
@@ -118,7 +82,8 @@
 @media (max-width: 760px) {
   .lp-bar { grid-template-columns: 1fr auto; row-gap: 6px; height: auto; padding-block: 12px 10px; }
   .lp-bar nav { grid-column: 1 / -1; grid-row: 2; gap: 20px; overflow-x: auto; }
-  .landing main { --pin: 112px; gap: 8vh; padding-bottom: 14vh; }
+  .landing main { gap: 5vh; padding-top: 112px; padding-bottom: 10vh; }
+  .stop { scroll-margin-top: 112px; }
   .chapter { height: calc(100svh - 128px); border-radius: 18px; }
   .chapter h2 { font-size: 56px; }
   .chapter-news h2 { top: 28px; }
@@ -126,5 +91,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .landing *, .chapter { animation: none !important; }
-  .landing main { --dwell: 0px; }
 }

@@ -1,5 +1,7 @@
 # Apex Change Control
 
+**Every supplier change, checked against every product it touches, and signed off by the right people.**
+
 A supplier-change workspace for Apex Additives, a fictional specialty-additives maker. Built on Vercel.
 
 When a supplier changes or discontinues a raw material (an ingredient Apex buys), Apex must find every final product (what Apex sells) that contains it, decide what testing each needs, and notify customers on time. Today that takes 1 to 3 weeks of SAP exports, Veeva look-ups, spreadsheets and email. This workspace reads across those systems, has AI draft an impact check with a citation for every finding, and holds the case while three assessments are signed off in order: technical (lab), quality (production trial and QC) and regulatory.
@@ -8,6 +10,17 @@ When a supplier changes or discontinues a raw material (an ingredient Apex buys)
 - **Solution brief (customer-facing):** https://vercel-sa-take-home-build.vercel.app/brief
 - **Customer slide deck:** https://vercel-sa-take-home-build.vercel.app/apex-pilot.pdf
 - **Mock of Apex's systems:** https://apex-systems-mock.vercel.app/health
+
+> **Demo environment.** Apex is a fictional company and every case, product and person is made up. Sign-in is a role switcher, and the demo scenario stands in for Apex's real systems.
+
+## How a case moves
+
+1. **Supplier notice.** A supplier announces a change to a raw material, with a date when the old one ends.
+2. **Impact check.** The workspace reads Apex's systems (SAP, Veeva, regulatory rules) and lists every final product affected, each finding with the record behind it.
+3. **Sign-off.** Lab (technical), then Quality, then Regulatory each confirm their part, in that order. Nothing moves on while a record is missing.
+4. **Plan sent.** The Product Manager sends the plan to Purchasing and Customer Service, in time for each market's notice period.
+
+AI drafts; people decide. Every step is recorded in the case history.
 
 ## Demo accounts
 

@@ -108,9 +108,13 @@ export default function SignInPage({ searchParams }: { searchParams: Promise<{ n
     </main>
 
     <footer className="lp-footer">
+      <span>For authorised Apex staff. Activity is recorded. Help: <a href="mailto:servicedesk@apex.example">Apex IT Service Desk</a></span>
       <span>Apex is a fictional company created for a product demo. <a href="/brief">Read the solution brief</a>.</span>
       <DemoReset />
-      <span>Photos on <a href="https://unsplash.com">Unsplash</a> by {credits.map((c, i) => <span key={c.name}>{i ? (i === credits.length - 1 ? " and " : ", ") : ""}<a href={c.href}>{c.name}</a></span>)}.</span>
+      <details className="lp-credits">
+        <summary>Photo credits</summary>
+        <p>Photos on <a href="https://unsplash.com">Unsplash</a> by {credits.map((c, i) => <span key={c.name}>{i ? (i === credits.length - 1 ? " and " : ", ") : ""}<a href={c.href}>{c.name}</a></span>)}.</p>
+      </details>
     </footer>
   </div>;
 }
