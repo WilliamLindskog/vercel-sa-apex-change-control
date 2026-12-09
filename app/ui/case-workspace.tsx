@@ -38,6 +38,7 @@ const reviewTask: Record<ReviewRole, string> = {
   Regulatory: "Regulatory assessment: confirm compliance and the customer notices for each market.",
 };
 const daysUntil = (date: string) => Math.max(0, Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000));
+const joinNames = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 // The case lives in a durable workflow on the server. This hook reads its latest snapshot and, after each
 // action, polls until the workflow has published a newer version.
@@ -141,7 +142,13 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
       <header className="cw-head">
         <div>
           <p className="cw-meta">{change.id} | Raw material from {change.supplier} | {changeLabel[change.changeType]}</p>
-          <h1>{change.materialName} <span className="cw-arrow" aria-label="becomes" /> {change.becomes}</h1>
+          <h1>
+            <span className="cw-name">{change.materialName}</span>
+            <span className="cw-becomes">
+              <span className="cw-arrow" role="img" aria-label="becomes" />
+              <span className="cw-name">{change.becomes}</span>
+            </span>
+          </h1>
           {whatMaterialDoes(change.material) && <p className="cw-plain"><strong>Raw material:</strong> {whatMaterialDoes(change.material)}. {change.change}</p>}
         </div>
         <div className="cw-head-side">
@@ -163,6 +170,10 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
       {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="cw-grid">
+        {/* 3. What to do now: first in reading order, beside the impact check on wide screens. */}
+        <NextStep key={`${user.id}:${run?.completedAt ?? "pending"}`} change={change} view={view} state={state} user={user} lead={lead} person={person} questions={questions} busy={busy} assessing={assessing} canRerun={user.id === lead.id && Boolean(run)}
+          onAssess={() => send({ type: "assess" })} onRoute={() => send({ type: "route" })} onSign={(role, note) => send({ type: "sign", role, note })} />
+
         {/* 2. The impact check: every final product the raw-material change could touch, its status, notice and records. */}
         <section className={`cw-assess is-${view}`} aria-labelledby="assess-h" aria-busy={assessing}>
           <header>
@@ -212,7 +223,6 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
               <span>{(run.latencyMs / 1000).toFixed(1)} s</span>
               {run.costUsd ? <span>${run.costUsd.toFixed(4)}</span> : null}
               {run.mode === "ai-gateway" && <span>{run.corrections.length} fixed by policy</span>}
-              {user.id === lead.id && <button className="btn-text" onClick={event => { event.preventDefault(); send({ type: "assess" }); }} disabled={busy} title={state?.routed ? "Reopens the case: the sent plan is withdrawn and everyone signs again" : undefined}>{state?.routed ? "Reopen and check again" : "Run again"}</button>}
             </summary>
             <div className="as-how-body">
               <div><h3 className="cw-label">Lookups in Apex's systems</h3><CallTimeline calls={run.calls} /></div>
@@ -223,9 +233,6 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
           </details>}
         </section>
 
-        {/* 3. What to do now */}
-        <NextStep key={`${user.id}:${run?.completedAt ?? "pending"}`} change={change} view={view} state={state} user={user} lead={lead} person={person} questions={questions} busy={busy} assessing={assessing}
-          onAssess={() => send({ type: "assess" })} onRoute={() => send({ type: "route" })} onSign={(role, note) => send({ type: "sign", role, note })} />
       </div>
     </main>
 
@@ -234,12 +241,19 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
 }
 
 // One card that tells the signed-in person exactly what to do, or who the case is waiting for.
-function NextStep({ change, view, state, user, lead, person, questions, busy, assessing, onAssess, onRoute, onSign }: {
+function NextStep({ change, view, state, user, lead, person, questions, busy, assessing, canRerun, onAssess, onRoute, onSign }: {
   change: SupplierChange; view: View; state: CaseState | null; user: User; lead: User; person: (who: ReviewRole | "Product Manager") => User;
-  questions: { finishedGood: string; owner: ReviewRole | "Product Manager"; detail: string }[]; busy: boolean; assessing: boolean;
+  questions: { finishedGood: string; owner: ReviewRole | "Product Manager"; detail: string }[]; busy: boolean; assessing: boolean; canRerun: boolean;
   onAssess: () => void; onRoute: () => void; onSign: (role: ReviewRole, note: string) => void;
 }) {
   const [note, setNote] = useState("");
+  const [confirmingRerun, setConfirmingRerun] = useState(false);
+  const rerunTrigger = useRef<HTMLButtonElement>(null);
+  const signedNames = reviewOrder.filter(review => state?.signOffs[review]).map(review => person(review).name.split(" ")[0]);
+  const rerunConsequence = [
+    signedNames.length ? `${joinNames(signedNames)} will need to sign again.` : "Nobody has signed yet, so no sign-offs are cleared.",
+    state?.routed ? "The plan sent to Purchasing and Customer Service is withdrawn." : "",
+  ].join(" ").trim();
 
   // Who the case is waiting for, and what they do.
   let owner: User = lead;
@@ -289,6 +303,16 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
     {!isMe && state && <div className="cw-latest">
       <h3 className="cw-label">Latest</h3>
       <ol>{state.log.slice(-3).reverse().map((entry, i) => <li key={i}><time>{stamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
+    </div>}
+    {canRerun && !assessing && state && <div className="cw-rerun">
+      <button ref={rerunTrigger} className="btn btn-secondary" onClick={() => setConfirmingRerun(open => !open)} aria-expanded={confirmingRerun} aria-controls="rerun-confirm" disabled={busy}>{state.routed ? "Reopen and check again" : "Run again"}</button>
+      {confirmingRerun && <div id="rerun-confirm" className="cw-confirm" role="group" aria-labelledby="rerun-msg">
+        <p id="rerun-msg">{rerunConsequence}</p>
+        <div className="cw-confirm-actions">
+          <button className="btn btn-secondary" autoFocus onClick={() => { setConfirmingRerun(false); rerunTrigger.current?.focus(); }}>Cancel</button>
+          <button className="btn btn-primary" disabled={busy} onClick={() => { setConfirmingRerun(false); onAssess(); }}>{state.routed ? "Yes, reopen and check again" : "Yes, run again"}</button>
+        </div>
+      </div>}
     </div>}
   </aside>;
 }
