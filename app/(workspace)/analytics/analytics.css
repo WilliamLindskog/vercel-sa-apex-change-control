@@ -123,13 +123,14 @@
 .an-hbars b.is-ready { background: var(--sage); }
 .an-legend i.is-soon { background: var(--rose); }
 .an-deadlines { display: grid; gap: 8px; }
-.an-deadlines li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 48px; align-items: center; gap: 12px; }
+.an-deadlines li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
 .an-deadlines a { overflow: hidden; color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .an-deadlines a:hover { text-decoration: underline; }
 .an-deadlines i { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
 .an-deadlines b { display: block; height: 100%; border-radius: 999px; background: var(--marigold); }
 .an-deadlines b.is-soon { background: var(--rose); }
 .an-deadlines em { color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 700; text-align: right; }
+.an-deadlines em.is-late { color: var(--rose); }
 .an-empty { color: var(--ink-3); font-size: 13.5px; }
 .an-months { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 8px; height: 170px; }
 .an-months > div { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 6px; }

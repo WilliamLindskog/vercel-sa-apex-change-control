@@ -13,6 +13,21 @@ import type { User } from "@/lib/users";
 // How many cards a column shows before "Show all": fewer on a phone, and fewer in Done, which is history.
 const LIMIT = { desk: 5, phone: 3, doneDesk: 3, donePhone: 2 };
 const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTime() - now) / 86_400_000);
+const dayCount = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+// The next date that matters for an open case, in words: the customer-notice deadline once the impact check
+// has set one and the plan isn't sent, otherwise the change date. Past dates say so plainly.
+function nextDate(card: BoardCard, now: number): { text: string; tone?: "soon" | "late" } | null {
+  if (card.stage === "done") return null;
+  const change = daysUntil(card.due, now);
+  if (change < 0) return { text: `Change ${dayCount(-change)} overdue`, tone: "late" };
+  if (card.noticeBy && !card.sentAt) {
+    const notice = daysUntil(card.noticeBy, now);
+    if (notice < 0) return { text: `Change in ${dayCount(change)} · notice late`, tone: "late" };
+    return { text: `Tell customers in ${dayCount(notice)}`, tone: notice < 30 ? "soon" : undefined };
+  }
+  return { text: `Change in ${dayCount(change)}`, tone: change < 30 ? "soon" : undefined };
+}
 
 // Moves a drag may trigger on a case. Each one is a real case command, checked again by the workflow.
 const allowedMoves: Partial<Record<`${Stage}>${Stage}`, { command: "assess" | "route"; label: string }>> = {
@@ -65,7 +80,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
       // Wait for the workflow to apply it, then re-read the board from the server.
       let reads = 0;
       const { rejected, failed } = await sendCaseAction(card.id, { type: move.command }, { runId: card.runId, version: card.version }, () => {
-        if (++reads === 3) router.refresh(); // show it in the Checking impact column while it runs
+        if (++reads === 3) router.refresh(); // show it in the Checking column while it runs
       });
       setNotice(rejected ? { text: `Not accepted: ${rejected}.`, tone: "warn" } : failed ? { text: failed, tone: "warn" } : null);
     } catch (error) {
@@ -135,15 +150,16 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
 
 
 function CardView({ card, now, userId, waitingName, pending, onDragStart, onDragEnd }: { card: BoardCard; now: number; userId: string; waitingName?: string; pending: boolean; onDragStart: () => void; onDragEnd: () => void }) {
-  const days = daysUntil(card.due, now);
+  const when = nextDate(card, now);
   const mine = card.waitingOn === userId;
   const body = <>
     <div className="bc-top">
       <span className="bc-id" title={card.id}>#{card.id.split("-").pop()}</span>
-      {card.blocked ? <span className="pill pill-blocked" title={card.note}>Blocked</span> : card.stage !== "done" && days >= 0 ? <span className={`bc-due ${days < 30 ? "is-soon" : ""}`}>{days} days</span> : null}
+      {card.blocked && <span className="pill pill-blocked" title={card.note}>Blocked</span>}
     </div>
-    <h3>{card.material}</h3>
-    <p className="bc-supplier" title={`Raw material from ${card.supplier}`}>Raw material: {card.does ?? card.supplier}</p>
+    <h3 title={card.does ? `${card.material}: ${card.does}` : card.material}>{card.material}</h3>
+    {card.becomes && <p className="bc-change" title={`Raw material from ${card.supplier}`}><span aria-label="becomes">→</span> {card.becomes}</p>}
+    {when && <p className={`bc-when ${when.tone ? `is-${when.tone}` : ""}`}>{when.text}</p>}
     <div className="bc-progress" aria-label={`Step ${card.step} of 6`}>{[1, 2, 3, 4, 5, 6].map(n => <i key={n} className={n <= card.step ? "is-on" : undefined} />)}</div>
     {/* Whose turn it is: the one thing a person scanning the board needs from each card. */}
     <div className="bc-foot">

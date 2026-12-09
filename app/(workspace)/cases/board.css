@@ -58,10 +58,10 @@
 .bc-link { display: grid; gap: 4px; min-width: 0; padding: 10px 12px; color: inherit; text-decoration: none; }
 .bc-top { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
 .bc-id { overflow: hidden; color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; }
-.bc-due { flex: none; white-space: nowrap; padding: 0 7px; border-radius: 999px; background: var(--sunken); color: var(--ink-2); font-size: 11.5px; font-weight: 600; }
-.bc-due.is-soon { background: var(--rose-bg); color: var(--rose); }
+.bc-when { color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.bc-when.is-soon, .bc-when.is-late { color: var(--rose); }
 .board-card h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 500 15.5px/1.25 var(--serif); overflow-wrap: anywhere; font-variation-settings: "SOFT" 100, "opsz" 36; }
-.bc-supplier { display: -webkit-box; overflow: hidden; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bc-change { overflow: hidden; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .bc-progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin: 4px 0 2px; }
 .bc-progress i { height: 4px; border-radius: 4px; background: var(--line); }
 .bc-progress i.is-on { background: var(--marigold); }
