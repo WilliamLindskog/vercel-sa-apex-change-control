@@ -29,6 +29,7 @@ async function overLimit(userId: string) {
   return false;
 }
 
+const dayMonth = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const daysUntil = (date: string) => Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000);
 
 export async function POST(request: Request) {
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       "To prioritise: cases where isYourTurn is true come first, ordered by fewest daysLeft; then blocked cases; then other open cases by fewest daysLeft. Give at most 3 items, one line each: the material in bold, then the action and why.",
       "To check in with someone, call draftCheckIn with a short, friendly message (2-3 sentences) in the sender's voice. You only draft it; the person sends it. After drafting, reply with one short line at most and do not repeat the message.",
       "For numbers on time saved, cost, notices or problems caught, call getAnalytics. To write a report, call getAnalytics for that period and product line, then call draftReport using only those numbers; never invent figures.",
+      "When asked why a case is late, stuck or blocked: call getBoard, then for each case that matters give one line: what it is waiting on (stage and the person's first name, not their job title), the block reason if blocked, and a customer-notice deadline that is missed or under 30 days away. End each line with one concrete next step. Use only getBoard facts.",
       "Be brief and plain. Use short bullet lists. No headings, no italics, no case IDs. Refer to cases by material name, e.g. 'Wax W-210'.",
     ].join("\n"),
     messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
@@ -73,6 +75,8 @@ export async function POST(request: Request) {
           waitingFor: card.waitingOn ? { id: card.waitingOn, name: nameOf(card.waitingOn)?.name, role: nameOf(card.waitingOn)?.role } : null,
           isYourTurn: card.waitingOn === user.id,
           daysLeft: card.stage === "done" ? null : daysUntil(card.due),
+          // The second deadline: the last day to tell customers. Unknown until the impact check finds the notice period.
+          customerNotice: card.stage === "done" ? "sent" : !card.noticeBy ? "not known until the impact check" : daysUntil(card.noticeBy) < 0 ? `missed (was due ${dayMonth(card.noticeBy)})` : `due ${dayMonth(card.noticeBy)}, in ${daysUntil(card.noticeBy)} days`,
           blocked: card.blocked,
           note: card.note ?? null,
           productLine: card.line,

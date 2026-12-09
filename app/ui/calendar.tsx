@@ -90,10 +90,8 @@ export function CalendarView({ cards, userId, nameOf, now }: { cards: BoardCard[
       <div className="cal-legend" aria-hidden="true">
         <span><i className="cal-key" />Today until the change</span>
         <span><i className="cal-key-notch" />Tell customers by</span>
-        <span><i className="cal-legend-today" />Today</span>
-        <span><b className="is-late">Red</b>means missed, or under 30 days away</span>
       </div>
-      {done.length > 0 && <button className="strip-toggle" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Hide" : "Show"} {done.length} done</button>}
+      {done.length > 0 && <button className="cal-more" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>{showDone ? "Hide done cases" : `Show ${done.length} done cases`}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ transform: showDone ? "rotate(180deg)" : undefined }}><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
     </div>
   </div>;
 }
