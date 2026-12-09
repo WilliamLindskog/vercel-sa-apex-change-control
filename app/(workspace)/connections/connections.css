@@ -42,3 +42,4 @@
 .cn-card { min-width: 0; }
 .cn-card > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cn-connect, .cn-status, .cn-logo { flex: none; }
+.cn-alert { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--rose) 10%, var(--surface)); color: var(--rose); font-size: 14px; font-weight: 600; }

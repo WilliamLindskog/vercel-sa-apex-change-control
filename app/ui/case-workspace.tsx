@@ -74,8 +74,9 @@ function useCase(caseId: string) {
     setBusy(true); setError("");
     const before = state;
     try {
-      const { rejected } = await sendCaseAction(caseId, command, before, next => { latest.current = next; setState(next); });
+      const { rejected, failed } = await sendCaseAction(caseId, command, before, next => { latest.current = next; setState(next); });
       if (rejected) setError(`Not accepted: ${rejected}.`);
+      else if (failed) setError(failed);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "That action didn't go through. Try again.");
     } finally {
@@ -179,7 +180,7 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
           </header>
 
           {assessing ? <ol className="cw-progress" aria-label="Lookups so far">
-            <li className="is-head">Checking Apex's systems, one saved step at a time</li>
+            <li className="is-head">Checking Apex's systems, one saved step at a time. You can leave this page: the check keeps running, and the case updates when it's done.</li>
             {(state?.progress ?? []).map((item, i) => <li key={i} className={item.ok ? undefined : "is-bad"}>
               <span className="cw-progress-system">{item.system === "ERP" ? "SAP" : item.system === "QMS" ? "Veeva" : item.system}</span>
               <span>{item.label}</span>

@@ -1,5 +1,5 @@
 import { createHook, getWorkflowMetadata, getWritable } from "workflow";
-import type { Scenario } from "@/lib/apex-systems";
+import { ApexConnectionError, type Scenario } from "@/lib/apex-systems";
 import { scenarioLabel } from "@/lib/demo-scenario";
 import { defaultNote, getChange, type CaseState, type LogEntry, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
@@ -111,8 +111,15 @@ async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "cl
         aiRuns: command.rulesOnly ? state.aiRuns : { day: today, count: runsToday + (assessment.mode === "ai-gateway" ? 1 : 0) },
         log: [...state.log, { at: completedAt, text: `Impact check completed by ${assessment.mode === "ai-gateway" ? assessment.model : "policy rules"} for ${command.by}${hadSignOffs ? ". Earlier sign-offs cleared" : ""}`, by: command.actor }],
       };
-    } catch {
-      state = { ...state, assessing: false, log: [...state.log, { at: command.at, text: "Impact check failed after retries: Apex systems unreachable. Try again later.", by: command.actor }] };
+    } catch (error) {
+      // Nothing is recorded as a finding: the case keeps no result, says why, and the action is marked as failed.
+      const why = error instanceof ApexConnectionError ? error.message : "Apex's systems didn't answer after several tries";
+      const text = `The impact check didn't run: ${why}. No findings were recorded. Try again once the connection is fixed.`;
+      state = {
+        ...state, assessing: false,
+        outcomes: (state.outcomes ?? []).map(o => o.requestId && o.requestId === command.requestId ? { ...o, failed: text } : o),
+        log: [...state.log, { at: command.at, text, by: command.actor, kind: "failed" }],
+      };
     }
   }
 

@@ -1,6 +1,6 @@
 import { WorkflowAgent } from "@ai-sdk/workflow";
 import { Output, stepCountIs } from "ai";
-import { apexSession, type Scenario, type SourceRecord, type SystemCall } from "@/lib/apex-systems";
+import { ApexConnectionError, apexSession, checkConnection, type Scenario, type SourceRecord, type SystemCall } from "@/lib/apex-systems";
 import { AGENT_INSTRUCTIONS, agentGatewayOptions, agentPrompt, agentTools, modelPlan, policyCheckedRun, rulesOnlyRun, runAgentTool, type AgentToolName, type StepMeta } from "@/lib/assessment";
 import { assessmentSchema, getChange, type AssessmentRun, type ProgressItem } from "@/lib/case";
 
@@ -15,6 +15,12 @@ export async function durableAssessment(
   input: { caseId: string; scenario: Scenario; requestedBy: string; aiRunsToday: number; rulesOnly?: boolean },
   onProgress: (item: ProgressItem) => Promise<void>,
 ): Promise<AssessmentRun> {
+  // First make sure the address really is Apex's systems and accepts our token. If not, stop here: a wrong
+  // connection must never come out as "record missing" findings.
+  const connection = await connectionStep();
+  await onProgress({ system: "Apex", label: "Connection to SAP, Veeva and Regulatory", ok: connection.ok, ms: connection.ok ? connection.ms : undefined });
+  if (!connection.ok) throw new ApexConnectionError(connection.reason);
+
   const plan = await planRun(input.aiRunsToday);
   // rulesOnly: replaying a case's earlier history when it starts part-way through. No model, no spend.
   if (input.rulesOnly) {
@@ -60,6 +66,11 @@ export async function durableAssessment(
     await onProgress({ system: "AI", label: "AI unavailable, using the policy rules", ok: false });
     return rulesOnlyStep(input.caseId, input.scenario, "Policy rules (model unavailable)", error instanceof Error ? error.message.slice(0, 200) : "Model call failed.", plan.startedAt);
   }
+}
+
+async function connectionStep() {
+  "use step";
+  return checkConnection();
 }
 
 async function planRun(aiRunsToday: number) {

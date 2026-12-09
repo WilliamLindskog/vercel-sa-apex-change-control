@@ -16,7 +16,7 @@ const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTi
 
 // Moves a drag may trigger on a case. Each one is a real case command, checked again by the workflow.
 const allowedMoves: Partial<Record<`${Stage}>${Stage}`, { command: "assess" | "route"; label: string }>> = {
-  "new>assessing": { command: "assess", label: "Running the impact check…" },
+  "new>assessing": { command: "assess", label: "Running the impact check. You can leave: it keeps running, and the card moves when it's done." },
   "ready>done": { command: "route", label: "Sending the plan…" },
 };
 const whyNot = (from: Stage, to: Stage) =>
@@ -64,10 +64,10 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
     try {
       // Wait for the workflow to apply it, then re-read the board from the server.
       let reads = 0;
-      const { rejected } = await sendCaseAction(card.id, { type: move.command }, { runId: card.runId, version: card.version }, () => {
+      const { rejected, failed } = await sendCaseAction(card.id, { type: move.command }, { runId: card.runId, version: card.version }, () => {
         if (++reads === 3) router.refresh(); // show it in the Checking impact column while it runs
       });
-      setNotice(rejected ? { text: `Not accepted: ${rejected}.`, tone: "warn" } : null);
+      setNotice(rejected ? { text: `Not accepted: ${rejected}.`, tone: "warn" } : failed ? { text: failed, tone: "warn" } : null);
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "That move didn't go through.", tone: "warn" });
     } finally {

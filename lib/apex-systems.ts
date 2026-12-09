@@ -15,6 +15,10 @@ export class ApexSystemError extends Error {
   constructor(public system: SystemName, public status: number, message: string) { super(message); }
 }
 
+// The connection itself is wrong (address, token, or something else answering), as opposed to one system being down.
+// Never turned into a finding: the impact check stops and says why.
+export class ApexConnectionError extends Error {}
+
 // Local development falls back to the mock on localhost with its dev token. A deployed environment must be
 // configured explicitly, so a missing variable fails loudly instead of quietly using a known dev credential.
 function connection() {
@@ -32,6 +36,34 @@ const erpFinishedGood = z.object({ d: z.object({ FinishedGood: z.string(), Descr
 const erpCatalogue = z.object({ d: z.object({ results: z.array(z.object({ FinishedGood: z.string(), Description: z.string(), Plant: z.string(), SalesOrg: z.string(), ProductHierarchy: z.string(), Components: z.array(z.object({ Material: z.string(), Description: z.string() })) })) }) });
 const qmsQualifications = z.object({ data: z.array(z.object({ id: z.string(), name__v: z.string(), status__v: z.string(), product__c: z.string(), material__c: z.string(), material_grade__c: z.string(), region__c: z.string(), effective_date__c: z.string(), scope__c: z.string() })) });
 const regRules = z.object({ items: z.array(z.object({ ruleId: z.string(), market: z.string(), changeType: z.string(), appliesTo: z.string(), noticeDays: z.number(), requirement: z.string() })) });
+
+const recordNotFound = (body: unknown) => {
+  const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  return typeof code === "string" && code.endsWith("_NOT_FOUND");
+};
+
+export type ConnectionCheck = { ok: true; ms: number } | { ok: false; reason: string };
+
+// Is the configured address really Apex's systems, and does it accept our token? Run before every impact check
+// and on the Connections page. Two small reads: the gateway's health (names the systems behind it) and one
+// authenticated read. In production this is the API gateway's own health endpoint.
+export async function checkConnection(): Promise<ConnectionCheck> {
+  const started = performance.now();
+  let target: { url: string; token: string };
+  try { target = connection(); } catch { return { ok: false, reason: "the address of Apex's systems isn't set up in this environment" }; }
+  const read = (path: string, token?: string) => fetch(`${target.url}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(5000), cache: "no-store" });
+  try {
+    const health = await read("/health");
+    const body = await health.json().catch(() => null) as { systems?: unknown } | null;
+    const systems = Array.isArray(body?.systems) ? body.systems : [];
+    if (!health.ok || !["erp", "qms", "regulatory"].every(name => systems.includes(name))) return { ok: false, reason: "the configured address answers, but it isn't Apex's systems" };
+    const authed = await read("/regulatory/v2/notification-rules?market=US&changeType=FORMULATION", target.token);
+    if (authed.status === 401 || authed.status === 403) return { ok: false, reason: "Apex's systems refused the app's service token" };
+  } catch {
+    return { ok: false, reason: "Apex's systems can't be reached at the configured address" };
+  }
+  return { ok: true, ms: Math.round(performance.now() - started) };
+}
 
 const title = (text: string) => text.toLowerCase().replace(/(^|[\s(/-])\S/g, s => s.toUpperCase()).replace(/\bCI-17(\w?)\b/gi, m => m.toUpperCase()).replace(/\b(Uv|Hals|Pd|Pb|Py|Ao|Sx|Cr|R-\d+n?)\b/g, m => m.toUpperCase());
 const sapDate = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
@@ -59,9 +91,16 @@ export function apexSession(scenario: Scenario) {
       cache: "no-store",
     });
     calls.push({ system, endpoint, status: response.status, ms: Math.round(performance.now() - started) });
-    if (response.status === 404) return null;
+    // A 404 means "no such record" only when the system says so (error code *_NOT_FOUND). Any other 404, such as a
+    // wrong address or path, is treated as the system being unavailable, so it can never read as a missing record.
+    if (response.status === 404) {
+      if (recordNotFound(await response.json().catch(() => null))) return null;
+      throw new ApexSystemError(system, 404, `${system} has no ${endpoint}: check the connection address`);
+    }
     if (!response.ok) throw new ApexSystemError(system, response.status, `${system} returned ${response.status} for ${endpoint}`);
-    return schema.parse(await response.json());
+    const parsed = schema.safeParse(await response.json().catch(() => null));
+    if (!parsed.success) throw new ApexSystemError(system, response.status, `${system} answered ${endpoint} in an unexpected shape`);
+    return parsed.data;
   }
 
   const remember = (record: SourceRecord) => { sources.set(record.id, record); return record; };

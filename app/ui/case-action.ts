@@ -4,7 +4,7 @@ import type { CaseState } from "@/lib/case";
 // Each action carries a request ID; the case records it as accepted or rejected (CaseState.outcomes), so the
 // answer is about this action, not about whatever else happened on the case meanwhile.
 
-export type ActionResult = { state: CaseState; rejected?: string };
+export type ActionResult = { state: CaseState; rejected?: string; failed?: string };
 
 const newRequestId = () => crypto.randomUUID();
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -40,7 +40,7 @@ export async function sendCaseAction(
     if (state.outcomes) {
       const outcome = state.outcomes.find(o => o.requestId === requestId);
       if (outcome && !outcome.accepted) return { state, rejected: outcome.reason };
-      if (outcome && !state.assessing) return { state };
+      if (outcome && !state.assessing) return { state, failed: outcome.failed };
     } else {
       // A case run started before outcomes existed: fall back to the version and the last history line.
       const moved = !before || state.version > (before.version ?? 0);

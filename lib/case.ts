@@ -197,7 +197,7 @@ export type AssessmentRun = {
   completedAt: string;
 };
 
-export type ProgressItem = { system: "ERP" | "QMS" | "Regulatory" | "AI" | "Policy"; label: string; ok: boolean; ms?: number };
+export type ProgressItem = { system: "Apex" | "ERP" | "QMS" | "Regulatory" | "AI" | "Policy"; label: string; ok: boolean; ms?: number };
 
 export type SignOff = { role: ReviewRole; reviewer: string; note: string; at: string };
 
@@ -223,10 +223,10 @@ export type CaseState = {
   outcomes?: Outcome[];
 };
 
-export type Outcome = { requestId: string; action: "assess" | "sign" | "route"; accepted: boolean; reason?: string; by?: string; at: string };
+export type Outcome = { requestId: string; action: "assess" | "sign" | "route"; accepted: boolean; reason?: string; by?: string; at: string; failed?: string };
 
 // One line of case history. by is the user ID of whoever acted (names can change; IDs don't);
 // it is missing for system events such as "Case opened" or a demo reset.
-export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" };
+export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" };
 
 export const marketLabel = (market: string) => (market === "EU" ? "EMEA" : "United States");

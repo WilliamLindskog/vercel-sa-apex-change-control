@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DemoScenario } from "@/app/ui/demo-scenario";
 import { Suspense } from "react";
+import { checkConnection } from "@/lib/apex-systems";
 import { systemsActivity } from "@/lib/board";
 import { tools } from "@/lib/connections";
 import { requireUser } from "@/lib/session";
@@ -49,15 +50,16 @@ export default function ConnectionsPage() {
 
 async function ApexSystems() {
   await requireUser();
-  const activity = await systemsActivity();
-  return <div className="cn-grid">
+  // A live check each time the page opens, so "Connected" means connected now, not "worked last time".
+  const [activity, live] = await Promise.all([systemsActivity(), checkConnection()]);
+  return <>{!live.ok && <p className="cn-alert" role="alert">Can't connect: {live.reason}. Impact checks stop until this is fixed.</p>}<div className="cn-grid">
     {apexSystems.map(s => {
       const a = activity.find(x => x.system === s.system)!;
       return <div key={s.system} className="cn-card" title={`${a.lookups} lookups${a.avgMs !== null ? `, ${a.avgMs} ms on average` : ""}`}>
         <span className={`cn-logo is-${s.tone}`} aria-hidden="true">{s.mark}</span>
         <span className="cn-name"><strong>{s.name}</strong><small>{a.avgMs !== null ? `${a.avgMs} ms` : "–"}</small></span>
-        <span className={`cn-status ${a.failures ? "is-warn" : ""}`}>{a.failures ? `${a.failures} failed` : "Connected"}</span>
+        <span className={`cn-status ${!live.ok || a.failures ? "is-warn" : ""}`}>{!live.ok ? "Not connected" : a.failures ? `${a.failures} failed` : "Connected"}</span>
       </div>;
     })}
-  </div>;
+  </div></>;
 }
