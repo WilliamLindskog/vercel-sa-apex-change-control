@@ -2,7 +2,7 @@
 
 **Every supplier change, checked against every product it touches, and signed off by the right people.**
 
-A supplier-change workspace for Apex Additives, a fictional specialty-additives maker. Built on Vercel.
+A supplier-change workspace for Apex Additives, a specialty-additives maker. Built on Vercel.
 
 When a supplier changes or discontinues a raw material (an ingredient Apex buys), Apex must find every final product (what Apex sells) that contains it, decide what testing each needs, and notify customers on time. Today that takes 1 to 3 weeks of SAP exports, Veeva look-ups, spreadsheets and email. This workspace reads across those systems, has AI draft an impact check with a citation for every finding, and holds the case while three assessments are signed off in order: technical (lab), quality (production trial and QC) and regulatory.
 
@@ -35,7 +35,10 @@ AI drafts; people decide. Every step is recorded in the case history.
 
 Names start with the letter of the role (Peter and Paula are Product Managers, Lisa runs the Lab, Quinn and Quentin do Quality, Rachel does Regulatory), so a person is never confused with a product.
 
-The demo sign-in is a role switcher with no passwords, so reviewers can see each role. The session cookie is signed (HMAC, `SESSION_SECRET`), so it can't be edited to become someone else. Production: Apex SSO (for example Okta or Entra) over OIDC, roles from directory groups, every sign-off tied to the real person, and Vercel Passport in front of every deployment, previews included.
+### Sign-in: demo and production
+
+- **Demo:** a role switcher with no passwords, so reviewers can try every role. The session cookie is signed (HMAC, `SESSION_SECRET`), so it can't be edited to become someone else.
+- **Production:** [Vercel Passport](https://vercel.com/docs/passport) (Enterprise) puts Apex's own login, such as Okta or Microsoft Entra, in front of every deployment, previews included. The app reads who is signed in with `getIdentity()` from `@vercel/passport`, maps directory groups to roles, and ties every sign-off to that person. The change stays inside `lib/session.ts` and `proxy.ts`; the demo role switcher (`app/actions.ts`) goes away.
 
 ## What's in it
 
@@ -76,7 +79,7 @@ Cache Components is on (`next.config.ts`), with Partial Prefetching.
 | Sign-in landing | Static shell; only the menu reads the URL | Fast first impression |
 | Workspace frame (sidebar) | Static shell; account menu and Mango stream in | Who you are is a request-time cookie |
 | Case index, analytics history, product registry | `"use cache"`, tagged `cases` / `analytics` / `products`, `cacheLife("hours")` | Shared reference data that changes rarely |
-| Live case (Corrosion inhibitor CI-17), "in flight" | Request time (`connection()`), streamed behind `<Suspense>` | Workflow state changes on its own schedule; a sign-off must never be stale |
+| Live case pages | Request time (`connection()`), streamed behind `<Suspense>` | Workflow state changes on its own schedule; a sign-off must never be stale |
 
 - **Sign-in gate:** `proxy.ts`, before any page renders. That is what lets the pages keep a static shell.
 - **Invalidation:** `POST /api/revalidate` with a shared secret calls `revalidateTag(tag, "max")`. In production, Apex's systems would call it when a case is decided or the case index changes.

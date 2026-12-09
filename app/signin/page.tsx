@@ -55,7 +55,7 @@ export default function SignInPage({ searchParams }: { searchParams: Promise<{ n
 
   return <div className="landing">
     <header className="lp-bar">
-      <a className="lp-brand" href="#top" aria-label="Apex, back to top"><ApexLogo size={38} /></a>
+      <a className="lp-brand" href="#top" aria-label="Apex, back to top"><ApexLogo size={48} /></a>
       <nav aria-label="Sections">
         <a href="#news">News</a>
         <a href="#history">History</a>
