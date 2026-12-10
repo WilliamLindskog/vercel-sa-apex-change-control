@@ -10,10 +10,10 @@ export const MAX_HISTORY = 300;
 
 // The line that records a reset. actor is null for the demo reset, which no one person does.
 export function resetEntry(at: string, scenario: Scenario, actor: { id: string; name: string } | null): LogEntry {
-  const what = `back to its starting point${scenario === "normal" ? "" : ` (scenario: ${scenarioLabel[scenario]})`}. Anything done since then must be done again`;
+  const how = scenario === "normal" ? "" : ` (${scenarioLabel[scenario]})`;
   return actor
-    ? { at, text: `Case reset by ${actor.name}: ${what}`, by: actor.id, kind: "reset" }
-    : { at, text: `Demo reset: ${what}`, kind: "reset" };
+    ? { at, text: `${actor.name} started the case over${how}`, by: actor.id, kind: "reset" }
+    : { at, text: `Demo reset: the case started over${how}`, kind: "reset" };
 }
 
 // The history a reset case starts with. Everything is kept, in order, up to the cap; past it the first entry

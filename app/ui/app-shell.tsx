@@ -15,11 +15,11 @@ const recall = (key: string) => { try { return localStorage.getItem(key); } catc
 // shell. The account menu and Helper do depend on the person; the layout streams them in as slots.
 export function AppShell({ accounts, account, helper, children }: { accounts: User[]; account: React.ReactNode; helper: React.ReactNode; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
-  const [teamOpen, setTeamOpen] = useState(true);
+  const [teamOpen, setTeamOpen] = useState(false);
 
   useEffect(() => {
     setCollapsed(recall("apex-sidebar") === "collapsed");
-    setTeamOpen(recall("apex-team") !== "closed");
+    setTeamOpen(recall("apex-team") === "open");
   }, []);
   const toggleSidebar = () => { setCollapsed(!collapsed); remember("apex-sidebar", collapsed ? "open" : "collapsed"); };
   const toggleTeam = () => { setTeamOpen(!teamOpen); remember("apex-team", teamOpen ? "closed" : "open"); };

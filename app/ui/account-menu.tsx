@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { signOut, switchAccount } from "@/app/actions";
 import type { User } from "@/lib/users";
+import { DemoScenario } from "@/app/ui/demo-scenario";
 
 export function AccountMenu({ user, accounts }: { user: User; accounts: User[] }) {
   const [open, setOpen] = useState(false);
@@ -30,6 +31,7 @@ export function AccountMenu({ user, accounts }: { user: User; accounts: User[] }
         <span className={`avatar small tone-${account.id}`} aria-hidden="true">{account.initials}</span>
         <span><strong>{account.name}</strong><span>{account.title}</span></span>
       </button>)}
+      <div className="popover-demo"><p className="popover-heading">Demo scenario</p><DemoScenario /></div>
       <form action={signOut}><button type="submit" role="menuitem" className="sign-out">Sign out</button></form>
     </div>}
     <button className="account-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>

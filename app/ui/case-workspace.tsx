@@ -7,10 +7,10 @@ import type { AssessmentRun, CaseState, Disposition, Finding } from "@/lib/case"
 import { defaultNote, displayDate, getChange, marketLabel, type SupplierChange } from "@/lib/case";
 import { noticeFacts, type CustomerNotice, type NoticeDrafts } from "@/lib/notices";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
-import { askMango, HelperAvatar } from "@/app/ui/assistant";
+import { useMangoSuggestions } from "@/app/ui/assistant";
 import { sendCaseAction } from "@/app/ui/case-action";
 import { whatMaterialDoes, whatProductIs } from "@/lib/catalogue";
-import { DemoScenario, useDemoScenario } from "@/app/ui/demo-scenario";
+import { useDemoScenario } from "@/app/ui/demo-scenario";
 import { scenarioLabel } from "@/lib/demo-scenario";
 
 // The case page reads top to bottom in three blocks: where the case is (process), which final products the
@@ -129,7 +129,6 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
   return <>
     <header className="topbar">
       <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/cases">Supplier changes</Link><span aria-hidden="true">/</span><span aria-current="page">{change.id}</span></nav>
-      <DemoScenario />
     </header>
 
     <main className="page cw">
@@ -270,6 +269,13 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
   else { owner = lead; task = `Plan sent to Purchasing and Customer Service ${state.routed ? stamp(state.routed.at) : ""}. ${lead.name.split(" ")[0]} follows up on testing and notices.`; }
 
   const isMe = owner.id === user.id;
+  // Not your turn: Mango offers to nudge the person or explain the hold-up on this case.
+  const waiting = !isMe && state && !state.routed;
+  useMangoSuggestions(waiting ? [
+    { label: `What's the hold-up on ${change.materialName}?`, prompt: `What is holding up ${change.materialName} (${change.id}), and what would move it forward?` },
+    { label: `Nudge ${owner.name.split(" ")[0]}`, prompt: `Draft a friendly check-in to ${owner.name} about ${change.materialName} (${change.id}). What they need to do: ${task}` },
+    ...(view === "blocked" ? [{ label: "Chase the missing record", prompt: `On ${change.materialName} (${change.id}) a record is missing. Who should recover it? Draft a short message to them.` }] : []),
+  ] : []);
   const suggested = signRole ? defaultNote(signRole, state?.assessment?.assessment.findings ?? [], change) : "";
   if (signRole && isMe) {
     action = <div className="cw-sign">
@@ -295,15 +301,6 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
       {state.routed.notices.map(n => <article key={n.market}><h3>{marketLabel(n.market)}: {n.subject}</h3><p>{n.body}</p></article>)}
     </details>}
     {questions.length > 1 && <ul className="cw-next-more">{questions.slice(1).map(q => <li key={`${q.finishedGood}-${q.owner}`}><strong>{person(q.owner).name.split(" ")[0]}:</strong> {q.detail}</li>)}</ul>}
-    {/* Not your turn: Mango can nudge the person, or explain the hold-up, in one click. */}
-    {!isMe && state && !state.routed && <div className="cw-mango">
-      <span className="cw-mango-label"><HelperAvatar size={24} />Ask Mango</span>
-      <div className="cw-mango-actions">
-        <button onClick={() => askMango(`Draft a friendly check-in to ${owner.name} about ${change.materialName} (${change.id}). What they need to do: ${task}`)}>Nudge {owner.name.split(" ")[0]}</button>
-        <button onClick={() => askMango(`What is holding up ${change.materialName} (${change.id}), and what would move it forward?`)}>What's the hold-up?</button>
-        {view === "blocked" && <button onClick={() => askMango(`On ${change.materialName} (${change.id}) a record is missing. Who should recover it? Draft a short message to them.`)}>Chase the missing record</button>}
-      </div>
-    </div>}
     {!isMe && state && <div className="cw-latest">
       <h3 className="cw-label">Latest</h3>
       <ol>{state.log.slice(-3).reverse().map((entry, i) => <li key={i}><time>{stamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>

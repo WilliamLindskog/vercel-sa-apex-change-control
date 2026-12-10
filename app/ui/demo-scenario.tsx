@@ -27,11 +27,11 @@ export function useDemoScenario(): [Scenario, (next: Scenario) => void] {
   return [scenario, choose];
 }
 
-// Shown in the top bar of every workspace page.
+// In the account menu, with the other demo controls: how Apex's systems behave for the next impact check.
 export function DemoScenario() {
   const [scenario, choose] = useDemoScenario();
-  return <label className="scenario" title="How Apex's systems behave for the next impact check you run">
-    <span>Demo scenario</span>
+  return <label className="scenario">
+    <span>Next impact check</span>
     <select value={scenario} onChange={event => choose(event.target.value as Scenario)}>
       {(Object.keys(scenarioLabel) as Scenario[]).map(key => <option key={key} value={key}>{scenarioLabel[key]}</option>)}
     </select>
