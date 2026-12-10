@@ -1,5 +1,4 @@
-/* Analytics: a few headline numbers, one trend, then detail. Same warm palette as the board. */
-
+/* Analytics: headline numbers, then what is open and due, then history. Same warm palette as the board. */
 .an { display: grid; gap: 14px; max-width: 1240px; }
 .an-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .an-head h1 { font: 500 30px/1.15 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -.02em; }
@@ -9,67 +8,83 @@
 .an-seg a:hover { color: var(--ink); }
 .an-seg a[aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(74, 50, 38, .15); }
 
+/* Headline tiles: one number each, with how it was before. */
+.an-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.an-tile { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.an-tile h2 { color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.an-tile strong { font: 500 30px/1.1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 48; }
+.an-tile small { color: var(--ink-3); font-size: 12.5px; }
+.an-note { grid-column: 1 / -1; margin-top: -4px; color: var(--ink-3); font-size: 12px; }
+
+.an-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .an-card { padding: 16px 18px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .an-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 .an-card h2 { font-size: 15px; font-weight: 700; }
-.an-legend { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12.5px; }
+.an-total { font: 500 22px/1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 48; }
+.an-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12.5px; }
+.an-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .an-legend i { width: 10px; height: 10px; margin-left: 8px; border-radius: 3px; }
-.an-legend .is-manual { background: var(--line-strong); }
-.an-legend .is-ws { background: var(--marigold-deep); }
-.an-legend .is-base { width: 14px; height: 0; border-top: 2px dashed var(--ink-3); border-radius: 0; }
+.an-legend i.is-soon { background: var(--rose); }
+.an-legend i.is-late { background: var(--rose-bg); box-shadow: inset 0 0 0 1.5px var(--rose); }
+.an-foot { margin-top: 14px; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
+.an-empty { color: var(--ink-3); font-size: 13.5px; }
 
+/* Horizontal bars: label, bar, number. */
 .an-hbars { display: grid; gap: 12px; }
-.an-hbars li { display: grid; grid-template-columns: 200px minmax(0, 1fr) 36px; align-items: center; gap: 12px; }
-.an-hbars span { display: grid; }
-.an-hbars strong { font-size: 13.5px; }
-.an-hbars small { color: var(--ink-3); font-size: 12px; }
-.an-hbars i { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-.an-hbars b { display: block; height: 100%; min-width: 4px; border-radius: 999px; background: var(--marigold); }
-.an-hbars em { font-style: normal; font-weight: 700; text-align: right; }
-.an-foot { margin-top: 14px; color: var(--ink-3); font-size: 13px; }
-
-.an-spend { display: flex; align-items: baseline; gap: 8px; }
-.an-spend strong { font: 500 30px/1.1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; }
-.an-spend span { color: var(--ink-3); font-size: 13px; }
-
-@media (max-width: 680px) {
-  .an-hbars li { grid-template-columns: 1fr 32px; }
-  .an-hbars i { grid-column: 1 / -1; grid-row: 2; }
-}
-
-/* Charts first: tiles carry one number and one comparison; three small charts underneath. */
-.an-hbars li { grid-template-columns: 130px minmax(0, 1fr) 32px; }
+.an-hbars li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 32px; align-items: center; gap: 12px; }
 .an-hbars strong { font-size: 13px; font-weight: 600; }
+.an-hbars i { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.an-hbars b { display: block; height: 100%; border-radius: 999px; background: var(--marigold); }
+.an-hbars b.is-new { background: var(--line-strong); }
+.an-hbars b.is-review { background: var(--marigold-deep); }
+.an-hbars b.is-ready { background: var(--sage); }
+.an-hbars em { font-style: normal; font-weight: 700; text-align: right; }
+
+/* What is due: material, days until the change, the change in words, the customer-notice date. */
+.an-deadlines { display: grid; gap: 8px; }
+.an-deadlines li { display: grid; grid-template-columns: 190px minmax(0, 1fr) 120px 190px; align-items: center; gap: 12px; }
+.an-deadlines li.is-head { color: var(--ink-3); font-size: 12px; font-weight: 700; }
+.an-deadlines li.is-head span:nth-child(3) { text-align: right; }
+.an-deadlines a { overflow: hidden; color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.an-deadlines a:hover { text-decoration: underline; }
+.an-deadlines i { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.an-deadlines b { display: block; height: 100%; border-radius: 999px; background: var(--marigold); }
+.an-deadlines b.is-soon { background: var(--rose); }
+.an-deadlines em { color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 700; text-align: right; white-space: nowrap; }
+.an-deadlines em.is-late { color: var(--rose); }
+.an-overdue { justify-self: start; padding: 1px 9px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 12px; font-weight: 700; }
+.an-notice { justify-self: start; padding: 1px 9px; border-radius: 999px; background: var(--sunken); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.an-notice.is-soon { background: var(--marigold-bg); color: var(--marigold-ink); }
+.an-notice.is-late { background: var(--rose-bg); color: var(--rose); font-weight: 700; }
+.an-notice.is-none { background: none; color: var(--ink-3); }
+
+/* Plans agreed per month: one column per month; months outside the period fade. */
+.an-months { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 8px; height: 170px; }
+.an-months > div { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 6px; }
+.an-months span { position: relative; align-self: end; width: min(100%, 34px); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--marigold-deep); }
+.an-months span b { position: absolute; top: -18px; left: 50%; color: var(--ink-2); font-size: 11.5px; transform: translateX(-50%); }
+.an-months .is-out span { opacity: .35; }
+.an-months small { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+
+/* AI spend: one estimate, labelled as one, and how the latest checks were made. */
 .an-spendcard { display: grid; align-content: start; }
 .an-spend { display: grid; gap: 4px; }
 .an-spend strong { font: 500 30px/1.1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 48; }
 .an-spend span { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
 .an-spendcard .an-foot { margin-top: 12px; }
 .an-why { display: block; margin-top: 4px; font-size: 12px; }
-@media (max-width: 680px) { .an-hbars li { grid-template-columns: 1fr 32px; } }
 
-/* Simple charts: two side-by-side bar cards, deadlines, decisions per month. */
-.an-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.an-total { font: 500 22px/1 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 48; }
-.an-hbars b.is-new { background: var(--line-strong); }
-.an-hbars b.is-review { background: var(--marigold-deep); }
-.an-hbars b.is-ready { background: var(--sage); }
-.an-legend i.is-soon { background: var(--rose); }
-.an-deadlines { display: grid; gap: 8px; }
-.an-deadlines li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
-.an-deadlines a { overflow: hidden; color: var(--ink); font-size: 13.5px; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
-.an-deadlines a:hover { text-decoration: underline; }
-.an-deadlines i { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-.an-deadlines b { display: block; height: 100%; border-radius: 999px; background: var(--marigold); }
-.an-deadlines b.is-soon { background: var(--rose); }
-.an-deadlines em { color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 700; text-align: right; }
-.an-deadlines em.is-late { color: var(--rose); }
-.an-empty { color: var(--ink-3); font-size: 13.5px; }
-.an-months { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 8px; height: 170px; }
-.an-months > div { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 6px; }
-.an-months span { position: relative; align-self: end; width: min(100%, 34px); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--marigold-deep); outline: none; }
-.an-months span b { position: absolute; top: -18px; left: 50%; color: var(--ink-2); font-size: 11.5px; transform: translateX(-50%); }
-.an-months .is-out span { opacity: .35; }
-.an-months small { color: var(--ink-3); font-size: 12px; font-weight: 600; }
-@media (max-width: 860px) { .an-row { grid-template-columns: 1fr; } }
-@media (max-width: 680px) { .an-deadlines li { grid-template-columns: 110px 1fr 40px; } .an-months { gap: 3px; } }
+@media (max-width: 960px) {
+  .an-row { grid-template-columns: 1fr; }
+  .an-deadlines li { grid-template-columns: 150px minmax(0, 1fr) 110px 180px; }
+}
+@media (max-width: 680px) {
+  .an-tiles { grid-template-columns: 1fr; }
+  .an-hbars li { grid-template-columns: 1fr 32px; }
+  .an-hbars i { grid-column: 1 / -1; grid-row: 2; }
+  .an-deadlines li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .an-deadlines li.is-head { display: none; }
+  .an-deadlines li > i, .an-deadlines .an-overdue { grid-column: 1 / -1; grid-row: 2; }
+  .an-deadlines .an-notice { grid-column: 1 / -1; }
+  .an-months { gap: 3px; }
+}
