@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { boardCards } from "@/lib/board";
+import { stages } from "@/lib/cases";
 import { allChanges } from "@/lib/changes";
 import { productRegistry } from "@/lib/products";
 import { whatMaterialDoes, whatProductIs } from "@/lib/catalogue";
 import { requireUser } from "@/lib/session";
+import { ProductTable, type ProductRow } from "./product-table";
 import "./products.css";
 
 export const metadata: Metadata = { title: "Products" };
 
+// SAP writes names in capitals; the rest of the app uses sentence case ("Corrosion inhibitor CI-17").
+const sentence = (name: string) => name.split(" ").map((word, i) => i && /^[A-Z][a-z]+$/.test(word) ? word.toLowerCase() : word).join(" ");
+
 // Every product Apex sells, by product line, read from SAP's product master (cached). Each row shows
-// where it is sold, what goes into it, and any supplier-change case that touches it (live stage).
+// where it is sold, what goes into it, and every supplier-change case that touches it, with its live stage.
 export default function ProductsPage() {
   return <>
     <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Products</span></nav></header>
@@ -24,38 +28,23 @@ export default function ProductsPage() {
 async function Registry() {
   await requireUser();
   const [products, cards, changes] = await Promise.all([productRegistry(), boardCards(), allChanges()]);
-  const stageOf = new Map(cards.map(card => [card.id, card.stage]));
-  const casesFor = (finishedGoods: string[]) => changes.filter(change => change.candidates.some(id => finishedGoods.includes(id)));
-  const lines = [...new Set(products.map(p => p.line))];
-
-  return <>
-    <header className="pr-head">
-      <h1>Final products</h1>
-      <p>{products.length} final products Apex sells, in {lines.length} lines, with the raw materials in each | from SAP</p>
-    </header>
-
-    {lines.map(line => {
-      const rows = products.filter(p => p.line === line);
-      return <section key={line} className="pr-line" aria-labelledby={`line-${line}`}>
-        <h2 id={`line-${line}`}>{line}<span>{rows.length}</span></h2>
-        <div className="pr-table" role="table" aria-label={`${line} final products`}>
-          <div className="pr-row is-head" role="row"><span role="columnheader">Final product</span><span role="columnheader">Markets</span><span role="columnheader">Raw materials</span><span role="columnheader">Raw-material changes</span></div>
-          {rows.map(product => {
-            const cases = casesFor(product.markets.map(m => m.finishedGood));
-            return <div key={product.family} className="pr-row" role="row">
-              <span role="cell" className="pr-name"><strong>{product.name}</strong>{whatProductIs(product.family) && <span className="pr-use">{whatProductIs(product.family)}</span>}<code>{product.family}</code></span>
-              <span role="cell" className="pr-markets">{product.markets.map(m => <em key={m.market} title={`${m.finishedGood}, plant ${m.plant}`}>{m.market}</em>)}</span>
-              <span role="cell" className="pr-materials">{product.materials.map((m, i) => <span key={m.material} title={whatMaterialDoes(m.material) ? `${m.name}: ${whatMaterialDoes(m.material)}` : m.name}>{i ? ", " : ""}{m.name}</span>)}</span>
-              <span role="cell" className="pr-cases">
-                {cases.length === 0 ? <span className="pr-none">None</span> : cases.map(change => {
-                  const done = stageOf.get(change.id) === "done";
-                  return <Link key={change.id} href={`/cases/${change.id}`} className={`pr-case ${done ? "is-done" : ""}`} title={`${change.title}${done ? " (done)" : ""}`}>{change.materialName}</Link>;
-                })}
-              </span>
-            </div>;
-          })}
-        </div>
-      </section>;
-    })}
-  </>;
+  const card = new Map(cards.map(c => [c.id, c]));
+  const rows: ProductRow[] = products.map(product => {
+    const goods = product.markets.map(m => m.finishedGood);
+    return {
+      family: product.family,
+      name: product.name,
+      line: product.line,
+      use: whatProductIs(product.family) ?? null,
+      markets: product.markets.map(m => ({ market: m.market, detail: `${m.finishedGood}, plant ${m.plant}` })),
+      materials: product.materials.map(m => ({ name: sentence(m.name), does: whatMaterialDoes(m.material) ?? null })),
+      // Open cases first, then the finished ones.
+      cases: changes.filter(change => change.candidates.some(id => goods.includes(id))).map(change => {
+        const c = card.get(change.id);
+        const stage = c?.stage ?? "new";
+        return { id: change.id, material: sentence(change.materialName), title: change.title, done: stage === "done", blocked: Boolean(c?.blocked), stage: stages.find(s => s.id === stage)?.label ?? "New" };
+      }).sort((a, b) => Number(a.done) - Number(b.done)),
+    };
+  });
+  return <ProductTable rows={rows} />;
 }
