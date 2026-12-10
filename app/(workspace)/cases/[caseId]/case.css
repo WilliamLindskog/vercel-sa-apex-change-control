@@ -285,3 +285,17 @@ button.as-row:hover { background: var(--ground); }
 .cw-history summary::-webkit-details-marker { display: none; }
 .cw-history summary::before { content: ""; align-self: center; width: 7px; height: 7px; border-right: 1.6px solid var(--ink-2); border-bottom: 1.6px solid var(--ink-2); transform: rotate(-45deg); transition: transform .15s; }
 .cw-history[open] summary::before { transform: rotate(45deg); }
+
+/* Sending the plan with its customer notices. */
+.cw-notices { display: grid; gap: 12px; }
+.cw-notices > .btn { justify-self: start; }
+.cw-notices-note { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.cw-notice { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cw-notice legend { padding: 0 4px; font-size: 13px; font-weight: 700; }
+.cw-notice label { display: grid; gap: 4px; }
+.cw-notice label > span { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+.cw-notice input, .cw-notice textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--ink); font: inherit; font-size: 13.5px; line-height: 1.45; resize: vertical; }
+.cw-sent-notices summary { color: var(--ink-2); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cw-sent-notices article { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface); }
+.cw-sent-notices h3 { margin-bottom: 6px; font-size: 13.5px; }
+.cw-sent-notices p { color: var(--ink-2); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
