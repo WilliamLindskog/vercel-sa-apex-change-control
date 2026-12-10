@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getChange } from "@/lib/case";
 import { latestState, openCase } from "@/lib/case-store";
-import { isCase } from "@/lib/cases";
+import { findChange } from "@/lib/changes";
 import { draftNotices } from "@/lib/notice-drafts";
 import { overHourlyLimit } from "@/lib/rate-limit";
 import { currentUser } from "@/lib/session";
@@ -14,8 +13,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ca
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const { caseId } = await params;
-  if (!isCase(caseId)) return NextResponse.json({ error: "Case not found." }, { status: 404 });
-  const change = getChange(caseId);
+  const change = await findChange(caseId);
+  if (!change) return NextResponse.json({ error: "Case not found." }, { status: 404 });
   if (user.id !== change.team.lead) return NextResponse.json({ error: "Only the case's Product Manager drafts the customer notices." }, { status: 403 });
 
   const state = await latestState(await openCase(caseId));

@@ -133,6 +133,7 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
         <Link href="/cases" aria-current={view === "board" ? "page" : undefined}>Board</Link>
         <Link href="/cases?view=calendar" aria-current={view === "calendar" ? "page" : undefined}>Calendar</Link>
       </nav>
+      {user.role === "Product Manager" && <Link className="btn btn-primary board-new" href="/cases/new">New case</Link>}
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>
     {notice && <p className={`board-notice is-${notice.tone}`} role="status">

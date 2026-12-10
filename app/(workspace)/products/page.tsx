@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { boardCards } from "@/lib/board";
-import { supplierChanges } from "@/lib/case";
+import { allChanges } from "@/lib/changes";
 import { productRegistry } from "@/lib/products";
 import { whatMaterialDoes, whatProductIs } from "@/lib/catalogue";
 import { requireUser } from "@/lib/session";
@@ -23,9 +23,9 @@ export default function ProductsPage() {
 
 async function Registry() {
   await requireUser();
-  const [products, cards] = await Promise.all([productRegistry(), boardCards()]);
+  const [products, cards, changes] = await Promise.all([productRegistry(), boardCards(), allChanges()]);
   const stageOf = new Map(cards.map(card => [card.id, card.stage]));
-  const casesFor = (finishedGoods: string[]) => supplierChanges.filter(change => change.candidates.some(id => finishedGoods.includes(id)));
+  const casesFor = (finishedGoods: string[]) => changes.filter(change => change.candidates.some(id => finishedGoods.includes(id)));
   const lines = [...new Set(products.map(p => p.line))];
 
   return <>

@@ -14,6 +14,9 @@ export const materialPlain: Record<string, string> = {
   "MAT-000683": "gives inks their yellow colour",
   "MAT-000404": "keeps pigment evenly mixed in paint",
   "MAT-000112": "stops plastic breaking down when heated",
+  "MAT-000102": "the white pigment that makes paint opaque",
+  "MAT-000233": "the plastic that carries additives into pellets",
+  "MAT-000503": "binds sheetfed ink and makes it dry glossy",
 };
 
 export const productPlain: Record<string, string> = {

@@ -3,7 +3,8 @@
 //  - ERP (SAP S/4HANA): OData-style envelopes, SAP material numbers, uppercase text, YYYYMMDD dates.
 //  - QMS (Veeva Vault QMS): snake_case fields with __v / __c suffixes and picklist values.
 //  - Regulatory (SAP EHS / Sphera-style compliance service): camelCase, ISO dates, notice periods per market.
-// Apex is fictional; so are these records. One raw material per open or recent supplier-change case.
+// Apex is fictional; so are these records. One raw material per open or recent supplier-change case, plus a few
+// that Apex buys with no change case yet: a supplier letter about one of those starts a new case.
 
 // [material, description, supplier id, supplier name, supply end]
 const materials = [
@@ -18,6 +19,10 @@ const materials = [
   ["MAT-000683", "PIGMENT PY-83 DIARYLIDE YELLOW", "V-31877", "SUNFIELD COLOURS", "20261215"],
   ["MAT-000404", "DISPERSANT PD-4 POLYMERIC", "V-18402", "HALVORSEN CHEMIE", "20261021"],
   ["MAT-000112", "ANTIOXIDANT AO-12 PHENOLIC", "V-22604", "CORVANE INDUSTRIAL", "20260930"],
+  // No change case yet. 99991231 is SAP's "no end date".
+  ["MAT-000102", "TITANIUM DIOXIDE R-9 RUTILE", "V-33410", "ARCADIA PIGMENTS", "99991231"],
+  ["MAT-000233", "CARRIER RESIN CR-5", "V-25518", "BALTIC POLYMERS", "99991231"],
+  ["MAT-000503", "RESIN R-52 ROSIN ESTER", "V-20931", "MERIDIAN SPECIALTY MATERIALS", "99991231"],
 ];
 
 // SAP product hierarchy (top level) by product family: 4xx coatings, 7xx inks, the rest plastics additives.
@@ -63,6 +68,9 @@ const recipes = [
   ["MAT-000683", "FG-720-US", "RCP-720-01", "14.0"], ["MAT-000683", "FG-720-EU", "RCP-720-02", "14.0"], ["MAT-000683", "FG-730-US", "RCP-730-01", "9.0"],
   ["MAT-000404", "FG-430-US", "RCP-430-01", "2.5"], ["MAT-000404", "FG-430-EU", "RCP-430-02", "2.5"], ["MAT-000404", "FG-440-US", "RCP-440-01", "1.5"], ["MAT-000404", "FG-440-EU", "RCP-440-02", "1.5"],
   ["MAT-000112", "FG-190-US", "RCP-190-01", "40.0"], ["MAT-000112", "FG-170-US", "RCP-170-01", "2.0"], ["MAT-000112", "FG-170-EU", "RCP-170-02", "2.0"],
+  ["MAT-000102", "FG-420-US", "RCP-420-01", "22.0"], ["MAT-000102", "FG-420-EU", "RCP-420-02", "22.0"], ["MAT-000102", "FG-430-US", "RCP-430-01", "24.0"], ["MAT-000102", "FG-430-EU", "RCP-430-02", "24.0"],
+  ["MAT-000233", "FG-088-US", "RCP-088-01", "70.0"], ["MAT-000233", "FG-150-US", "RCP-150-01", "38.0"], ["MAT-000233", "FG-150-EU", "RCP-150-02", "38.0"],
+  ["MAT-000503", "FG-725-US", "RCP-725-01", "26.0"],
 ];
 
 const goodById = Object.fromEntries(goods.map(([id, description, plant, salesOrg, components]) => [id, { id, description, plant, salesOrg, components }]));
@@ -109,6 +117,13 @@ const qualifications = [
   ["QLF-EU-06", "SatinCoat 440 / Dispersant PD-4 qualification (EMEA)", "FG-440-EU", "MAT-000404", "PD-4", "emea__c", "2021-06-03", "Qualified for EMEA with PD-4 made at the Leverkusen plant. A production site change requires requalification."],
   ["QLF-US-20", "Thermax 190 / Antioxidant AO-12 qualification (NA)", "FG-190-US", "MAT-000112", "AO-12", "na__c", "2020-06-22", "Qualified with AO-12. Packaging format is not part of the qualification."],
   ["QLF-US-29", "SunGuard 170 / Antioxidant AO-12 qualification (NA)", "FG-170-US", "MAT-000112", "AO-12", "na__c", "2022-03-07", "Qualified with AO-12. Packaging format is not part of the qualification."],
+  ["QLF-US-50", "AeroShield 420 / Titanium dioxide R-9 qualification (NA)", "FG-420-US", "MAT-000102", "R-9", "na__c", "2021-03-04", "Qualified with TiO2 R-9 made at the Huelva plant. Grade or production site changes require colour and durability retesting."],
+  ["QLF-EU-20", "AeroShield 420 / Titanium dioxide R-9 qualification (EMEA)", "FG-420-EU", "MAT-000102", "R-9", "emea__c", "2022-06-20", "Qualified for EMEA with TiO2 R-9 made at the Huelva plant. Grade or production site changes require requalification."],
+  ["QLF-US-51", "DuraCoat 430 / Titanium dioxide R-9 qualification (NA)", "FG-430-US", "MAT-000102", "R-9", "na__c", "2020-09-14", "Qualified with TiO2 R-9 made at the Huelva plant. Grade or production site changes require colour and durability retesting."],
+  ["QLF-EU-21", "DuraCoat 430 / Titanium dioxide R-9 qualification (EMEA)", "FG-430-EU", "MAT-000102", "R-9", "emea__c", "2021-02-08", "Qualified for EMEA with TiO2 R-9 made at the Huelva plant. Grade or production site changes require requalification."],
+  ["QLF-US-52", "PolyFill 150 / Carrier resin CR-5 qualification (NA)", "FG-150-US", "MAT-000233", "CR-5", "na__c", "2020-11-30", "Qualified with carrier resin CR-5. Packaging format is not part of the qualification; grade changes require melt-flow testing."],
+  ["QLF-EU-22", "PolyFill 150 / Carrier resin CR-5 qualification (EMEA)", "FG-150-EU", "MAT-000233", "CR-5", "emea__c", "2021-04-12", "Qualified for EMEA with carrier resin CR-5. Packaging format is not part of the qualification."],
+  ["QLF-US-53", "Navy 725 / Resin R-52 qualification (NA)", "FG-725-US", "MAT-000503", "R-52", "na__c", "2022-08-29", "Qualified with Resin R-52. Resin changes require gloss and set-off testing."],
   ["QLF-EU-11", "SunGuard 170 / Antioxidant AO-12 qualification (EMEA)", "FG-170-EU", "MAT-000112", "AO-12", "emea__c", "2022-07-25", "Qualified for EMEA with AO-12. Packaging format is not part of the qualification."],
 ];
 

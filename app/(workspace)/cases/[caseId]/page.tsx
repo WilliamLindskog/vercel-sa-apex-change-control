@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CaseWorkspace } from "@/app/ui/case-workspace";
-import { cases, isCase } from "@/lib/cases";
+import { findChange } from "@/lib/changes";
+import { cases } from "@/lib/cases";
 import { requireUser } from "@/lib/session";
 import { users } from "@/lib/users";
 import "./case.css";
 
-// Every case has a page backed by its own durable workflow. The IDs are known at build time,
-// so each page gets a prerendered frame.
+// Every case has a page backed by its own durable workflow. The starting cases are known at build time, so each
+// gets a prerendered frame; a case filed from a letter renders on first visit.
 export function generateStaticParams() {
   return cases.map(c => ({ caseId: c.id }));
 }
@@ -23,8 +24,9 @@ export default function CasePage({ params }: { params: Promise<{ caseId: string 
 
 async function Case({ params }: { params: Promise<{ caseId: string }> }) {
   const [{ caseId }, user] = await Promise.all([params, requireUser()]);
-  if (!isCase(caseId)) notFound();
-  return <CaseWorkspace caseId={caseId} user={user} directory={users} />;
+  const change = await findChange(caseId);
+  if (!change) notFound();
+  return <CaseWorkspace change={change} user={user} directory={users} />;
 }
 
 function CaseSkeleton() {

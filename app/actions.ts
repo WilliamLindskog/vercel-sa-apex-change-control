@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { timingSafeEqual } from "node:crypto";
 import { boardCards } from "@/lib/board";
 import { supplierChanges } from "@/lib/case";
-import { restartCase } from "@/lib/case-store";
+import { clearRegister, filedChanges } from "@/lib/changes";
+import { closeCase, restartCase } from "@/lib/case-store";
 import { SESSION_COOKIE } from "@/lib/session";
 import { SESSION_HOURS, signSession } from "@/lib/session-token";
 import { findUser } from "@/lib/users";
@@ -63,6 +64,10 @@ function resetCodeMatches(given: string) {
 
 export async function resetDemo(_previous: ResetResult, formData: FormData): Promise<ResetResult> {
   if (!resetCodeMatches(String(formData.get("code") ?? ""))) return { ok: false, message: "That code isn't right." };
+  // Cases filed from a letter have no starting point: they are closed and taken off the register.
+  const filed = await filedChanges().catch(() => []);
+  await Promise.allSettled(filed.map(change => closeCase(change.id, "Demo reset")));
+  await clearRegister().catch(() => {});
   const results = await Promise.allSettled(supplierChanges.map(change => restartCase(change.id, change.start.scenario ?? "normal", null)));
   const failed = results.filter(r => r.status === "rejected").length;
   return failed

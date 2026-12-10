@@ -1,0 +1,24 @@
+/* New case from a supplier letter: paste, then check the fields beside the letter. */
+.nc h1 { margin-bottom: 14px; font: 500 30px/1.15 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -.02em; }
+.nc h2 { margin-bottom: 10px; font: 500 19px/1.2 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 36; }
+.nc-note { max-width: 62ch; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.nc-paste { display: grid; gap: 12px; max-width: 760px; }
+.nc-paste textarea, .nc-form input, .nc-form select, .nc-form textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; }
+.nc-paste textarea { min-height: 280px; resize: vertical; }
+.nc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nc-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.nc-letter, .nc-form { padding: 18px 20px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.nc-letter pre { max-height: 70vh; overflow: auto; color: var(--ink-2); font: inherit; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; }
+.nc-form { display: grid; gap: 12px; }
+.nc-form label { display: grid; gap: 4px; }
+.nc-form label > span { color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.nc-form textarea { resize: vertical; }
+.nc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nc-checks { display: grid; gap: 6px; padding: 0; list-style: none; }
+.nc-checks li { padding: 8px 10px 8px 30px; border-radius: 10px; background: var(--sage-bg); font-size: 13.5px; line-height: 1.45; position: relative; }
+.nc-checks li::before { position: absolute; left: 11px; top: 8px; font-weight: 700; content: "✓"; color: var(--sage); }
+.nc-checks li.is-warn { background: var(--marigold-bg); }
+.nc-checks li.is-warn::before { content: "!"; color: var(--marigold-deep); }
+.nc-checks li.is-stop { background: var(--rose-bg); }
+.nc-checks li.is-stop::before { content: "×"; color: var(--rose); }
+@media (max-width: 900px) { .nc-review { grid-template-columns: 1fr; } }

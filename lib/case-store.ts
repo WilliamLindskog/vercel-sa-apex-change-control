@@ -1,6 +1,7 @@
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import type { Scenario } from "./apex-systems";
-import { getChange, type CaseState } from "./case";
+import type { CaseState } from "./case";
+import { findChange } from "./changes";
 import { carryHistory, resetEntry, type Carried } from "./case-history";
 import { caseToken, supplierChangeCase, type CaseCommand } from "@/workflows/supplier-change-case";
 
@@ -15,10 +16,12 @@ async function activeRunId(caseId: string) {
 
 // Open the case if no run holds it yet. Waits until the hook is registered, so the next command finds it.
 // A case starts in its own scenario unless one is asked for (the demo control on the case page).
-export async function openCase(caseId: string, scenario: Scenario = getChange(caseId).start.scenario ?? "normal", carried?: Carried) {
+export async function openCase(caseId: string, scenario?: Scenario, carried?: Carried) {
   const existing = await activeRunId(caseId);
   if (existing) return existing;
-  const run = await start(supplierChangeCase, [{ caseId, scenario, ...(carried ? { carried } : {}) }]);
+  const change = await findChange(caseId);
+  if (!change) throw new Error(`No case ${caseId}`);
+  const run = await start(supplierChangeCase, [{ caseId, change, scenario: scenario ?? change.start.scenario ?? "normal", ...(carried ? { carried } : {}) }]);
   for (let i = 0; i < 40 && !(await activeRunId(caseId)); i++) await sleep(150);
   return (await activeRunId(caseId)) ?? run.runId;
 }
@@ -34,6 +37,12 @@ export async function latestState(runId: string, timeoutMs = 8000): Promise<Case
 export async function sendCommand(caseId: string, command: CaseCommand) {
   await openCase(caseId);
   await resumeHook(caseToken(caseId), command);
+}
+
+// Close a case's run for good (demo reset of a case filed from a letter, which has no starting point to go back to).
+export async function closeCase(caseId: string, by: string) {
+  if (!(await activeRunId(caseId))) return;
+  await resumeHook(caseToken(caseId), { type: "close", by, at: new Date().toISOString() } satisfies CaseCommand);
 }
 
 export class HistoryUnavailableError extends Error {

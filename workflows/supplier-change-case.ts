@@ -29,7 +29,9 @@ export const caseToken = (caseId: string) => `apex-case:${caseId}`;
 // Who acts on a signed plan: Purchasing orders requalification lots, Customer Service sends the notices.
 export const PLAN_RECIPIENTS = "Purchasing and Customer Service";
 
-export async function supplierChangeCase(input: { caseId: string; scenario: Scenario; carried?: Carried }) {
+// change: the case itself. A case filed from a supplier's letter brings it along; runs started before that
+// existed carry only the ID, and the demo's starting cases are looked up by it.
+export async function supplierChangeCase(input: { caseId: string; scenario: Scenario; carried?: Carried; change?: SupplierChange }) {
   "use workflow";
 
   const commands = createHook<CaseCommand>({ token: caseToken(input.caseId) });
@@ -37,7 +39,7 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
   const conflict = await commands.getConflict();
   if (conflict) return { dedupedTo: conflict.runId };
 
-  const change = getChange(input.caseId);
+  const change = input.change ?? getChange(input.caseId);
   // A case loaded part-way through starts from the day its notice arrived, so its history reads in order.
   const opened = change.start.stage === "new" ? new Date().toISOString() : at(change.received, 0, 9);
   let state: CaseState = {
@@ -59,7 +61,7 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
   // Replay the steps this case had already taken, through exactly the same rules as live commands.
   for (const command of history(change)) {
     const note = command.type === "sign" && state.assessment ? defaultNote(command.role, state.assessment.assessment.findings, change) : "";
-    state = await apply(state, command.type === "sign" ? { ...command, note } : command);
+    state = await apply(state, command.type === "sign" ? { ...command, note } : command, change);
   }
 
   // After a reset, the replayed steps are already in the earlier history: keep that, and mark the reset.
@@ -70,7 +72,7 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
 
   for await (const command of commands) {
     if (command.type === "close") break;
-    state = await apply(state, command);
+    state = await apply(state, command, change);
   }
 
   return state;
@@ -78,14 +80,14 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
 
 // One command applied to the case: checked against the rules, then recorded. Live commands and replayed
 // history both come through here, so a case that starts part-way can never be in a state the rules forbid.
-async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
-  const next = await applyRules(state, command);
+async function apply(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>, change: SupplierChange): Promise<CaseState> {
+  const next = await applyRules(state, command, change);
   // Replayed history has no request ID: only what a person did gets a log line.
   if (command.requestId) await logAction(next, command);
   return next;
 }
 
-async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>): Promise<CaseState> {
+async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type: "close" }>, change: SupplierChange): Promise<CaseState> {
   const rejection = rejectionFor(state, command);
   if (rejection) {
     state = recordRejection(state, command, rejection);
@@ -107,7 +109,7 @@ async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type
       const today = command.at.slice(0, 10);
       const runsToday = state.aiRuns.day === today ? state.aiRuns.count : 0;
       // Each lookup is its own durable step; after each one the page gets a new snapshot with the progress so far.
-      const assessment = await durableAssessment({ caseId: state.caseId, scenario: state.scenario, requestedBy: command.by, aiRunsToday: runsToday, rulesOnly: command.rulesOnly }, async item => {
+      const assessment = await durableAssessment({ caseId: state.caseId, change, scenario: state.scenario, requestedBy: command.by, aiRunsToday: runsToday, rulesOnly: command.rulesOnly }, async item => {
         state = { ...state, version: state.version + 1, progress: [...state.progress, item] };
         await publish(state);
       });

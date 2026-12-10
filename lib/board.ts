@@ -1,8 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { latestState, openCase } from "./case-store";
-import { getChange, REPLAYED_MODEL, type CaseState } from "./case";
-import { cases, type CaseSummary, type Stage } from "./cases";
+import { supplierChanges, REPLAYED_MODEL, type CaseState, type SupplierChange } from "./case";
+import { filedChanges } from "./changes";
+import { cases, summaryOf, type CaseSummary, type Stage } from "./cases";
 import { reviewOrder, type ReviewRole } from "./users";
 
 // noticeBy: the last day to send customer notices (change date minus the longest notice period that applies).
@@ -10,8 +11,8 @@ export type BoardCard = CaseSummary & { stage: Stage; blocked: boolean; step: nu
 
 // Where a case sits follows its durable workflow, never a stored column. It also says who the case is
 // waiting for, using the case's own team and the same rules as the case page's next-step card.
-function stageOf(caseId: string, state: CaseState | null): { stage: Stage; blocked: boolean; step: number; waitingOn?: string; note?: string } {
-  const { team } = getChange(caseId);
+function stageOf(change: SupplierChange, state: CaseState | null): { stage: Stage; blocked: boolean; step: number; waitingOn?: string; note?: string } {
+  const { team } = change;
   if (!state) return { stage: "new", blocked: false, step: 1, waitingOn: team.lead };
   const run = state.assessment;
   const blocked = run?.assessment.findings.some(f => f.disposition === "uncertain") ?? false;
@@ -26,30 +27,39 @@ function stageOf(caseId: string, state: CaseState | null): { stage: Stage; block
   return { stage: "review", blocked, step: 2 + signed, waitingOn: owner, note: blocked ? "Record missing" : undefined };
 }
 
-// The case index: which cases exist, their supplier and dates. Shared by everyone and changes rarely,
-// so it is cached and tagged; Apex's case index would call revalidateTag("cases") (see app/api/revalidate).
-async function caseIndex(): Promise<CaseSummary[]> {
+// The case index: the demo's starting cases, which change rarely, so they are cached and tagged (Apex's case
+// index would call revalidateTag("cases"), see app/api/revalidate), plus the cases filed from a supplier's
+// letter, read from the register at request time.
+async function startingCases(): Promise<CaseSummary[]> {
   "use cache";
   cacheTag("cases");
   cacheLife("hours");
   return cases;
 }
 
+async function caseIndex(): Promise<{ summary: CaseSummary; change: SupplierChange }[]> {
+  const starting = await startingCases();
+  await connection(); // the rest is request time, never prerendered
+  const filed = await filedChanges();
+  return [
+    ...starting.map(summary => ({ summary, change: supplierChanges.find(c => c.id === summary.id)! })),
+    ...filed.map(change => ({ summary: summaryOf(change), change })),
+  ];
+}
+
 // Each case's live state is never cached. It lives in its workflow, changes on the workflow's own schedule
 // (an assessment finishing, a sign-off), and a sign-off record must never be shown stale.
-async function liveCard(summary: CaseSummary): Promise<BoardCard> {
+async function liveCard({ summary, change }: { summary: CaseSummary; change: SupplierChange }): Promise<BoardCard> {
   const state = await latestState(await openCase(summary.id));
-  const at = stageOf(summary.id, state);
+  const at = stageOf(change, state);
   const days = Math.max(0, ...(state?.assessment?.assessment.findings ?? []).filter(f => f.disposition !== "unaffected").map(f => f.noticeDays ?? 0));
   const noticeBy = days ? new Date(Date.parse(`${summary.deadline}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10) : undefined;
-  return { ...summary, ...at, becomes: getChange(summary.id).becomes, noticeBy, noticeDays: days || undefined, version: state?.version ?? 0, runId: state?.runId ?? "", sentAt: state?.routed?.at };
+  return { ...summary, ...at, becomes: change.becomes, noticeBy, noticeDays: days || undefined, version: state?.version ?? 0, runId: state?.runId ?? "", sentAt: state?.routed?.at };
 }
 
 // Every case as the board shows it. The board, analytics and Helper all read this, so they never disagree.
 export async function boardCards(): Promise<BoardCard[]> {
-  const index = await caseIndex();
-  await connection(); // the rest is request time, never prerendered
-  return Promise.all(index.map(liveCard));
+  return Promise.all((await caseIndex()).map(liveCard));
 }
 
 // How the latest impact check on each case was made: by the AI model, or by the policy rules when the model
@@ -57,7 +67,7 @@ export async function boardCards(): Promise<BoardCard[]> {
 export async function aiActivity() {
   const index = await caseIndex();
   await connection();
-  const states = await Promise.all(index.map(async c => latestState(await openCase(c.id))));
+  const states = await Promise.all(index.map(async c => latestState(await openCase(c.summary.id))));
   const live = states.flatMap(s => (s?.assessment && s.assessment.model !== REPLAYED_MODEL ? [s.assessment] : []));
   const fellBack = live.filter(r => r.mode === "rules-only");
   const reasons = [...new Set(fellBack.map(r => r.fallbackReason ?? "No reason recorded"))];
@@ -69,7 +79,7 @@ export async function aiActivity() {
 export async function systemsActivity() {
   const index = await caseIndex();
   await connection();
-  const states = await Promise.all(index.map(async c => latestState(await openCase(c.id))));
+  const states = await Promise.all(index.map(async c => latestState(await openCase(c.summary.id))));
   const runs = states.flatMap(s => (s?.assessment ? [s.assessment] : []));
   return (["ERP", "QMS", "Regulatory"] as const).map(system => {
     const calls = runs.flatMap(r => r.calls.filter(c => c.system === system).map(c => ({ ...c, at: r.completedAt })));

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SourceRecord } from "@/lib/apex-systems";
 import type { AssessmentRun, CaseState, Disposition, Finding } from "@/lib/case";
-import { defaultNote, displayDate, getChange, marketLabel, type SupplierChange } from "@/lib/case";
+import { defaultNote, displayDate, marketLabel, type SupplierChange } from "@/lib/case";
 import { noticeFacts, type CustomerNotice, type NoticeDrafts } from "@/lib/notices";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
 import { useMangoSuggestions } from "@/app/ui/assistant";
@@ -88,8 +88,7 @@ function useCase(caseId: string) {
   return { state, error, busy, send };
 }
 
-export function CaseWorkspace({ caseId, user, directory }: { caseId: string; user: User; directory: User[] }) {
-  const change = getChange(caseId);
+export function CaseWorkspace({ change, user, directory }: { change: SupplierChange; user: User; directory: User[] }) {
   const { state, error, busy, send } = useCase(change.id);
   const [open, setOpen] = useState<string | null>(null);
   const [demoScenario] = useDemoScenario();
