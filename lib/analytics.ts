@@ -98,7 +98,7 @@ async function history(period: Period, line?: ProductLine) {
   const months = Array.from({ length: 11 }, (_, i) => {
     const key = `2026-${String(i + 1).padStart(2, "0")}`;
     const of = ofLine.filter(c => c.decided.startsWith(key));
-    return { month: key, label: new Date(Date.UTC(2026, i, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), cases: of.length, days: of.length ? median(of.map(c => c.days)) : null, mode: of[0]?.mode ?? null, inPeriod: inPeriod(`${key}-15`, period) };
+    return { month: key, label: new Date(Date.UTC(2026, i, 1)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }), cases: of.length, days: of.length ? median(of.map(c => c.days)) : null, mode: of[0]?.mode ?? null, inPeriod: inPeriod(`${key}-15`, period) };
   });
 
   const byLine = productLines.filter(l => !line || l === line).map(l => {
@@ -134,7 +134,7 @@ export async function analytics({ period = "ytd", line }: { period?: Period; lin
   return {
     ...past,
     byLine: past.byLine.map(r => ({ ...r, open: open.filter(c => c.line === r.line).length })),
-    inFlight: { count: open.length, dueSoon: open.filter(c => daysUntil(c.due) < 30).length, cases: open.map(c => ({ id: c.id, material: c.material, line: c.line, stage: c.stage, blocked: c.blocked, daysLeft: daysUntil(c.due) })) },
+    inFlight: { count: open.length, dueSoon: open.filter(c => daysUntil(c.due) < 30).length, cases: open.map(c => ({ id: c.id, material: c.material, line: c.line, stage: c.stage, blocked: c.blocked, daysLeft: daysUntil(c.due), noticeLeft: c.noticeBy ? daysUntil(c.noticeBy) : null })) },
   };
 }
 export type Analytics = Awaited<ReturnType<typeof analytics>>;
