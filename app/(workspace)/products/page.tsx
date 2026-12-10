@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DemoScenario } from "@/app/ui/demo-scenario";
 import { boardCards } from "@/lib/board";
 import { supplierChanges } from "@/lib/case";
 import { productRegistry } from "@/lib/products";
@@ -15,7 +14,7 @@ export const metadata: Metadata = { title: "Products" };
 // where it is sold, what goes into it, and any supplier-change case that touches it (live stage).
 export default function ProductsPage() {
   return <>
-    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Products</span></nav><DemoScenario /></header>
+    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Products</span></nav></header>
     <main className="page pr">
       <Suspense fallback={<div className="pr-skeleton sk-block" />}><Registry /></Suspense>
     </main>

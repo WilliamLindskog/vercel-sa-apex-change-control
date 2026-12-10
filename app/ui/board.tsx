@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sendCaseAction } from "@/app/ui/case-action";
-import { askMango, HelperAvatar } from "@/app/ui/assistant";
 import { CalendarView } from "@/app/ui/calendar";
 import type { BoardCard } from "@/lib/board";
 import { stages, type Stage } from "@/lib/cases";
@@ -134,8 +133,6 @@ export function Board({ cards: allCards, user, directory, view, now }: { cards: 
         <Link href="/cases" aria-current={view === "board" ? "page" : undefined}>Board</Link>
         <Link href="/cases?view=calendar" aria-current={view === "calendar" ? "page" : undefined}>Calendar</Link>
       </nav>
-      {/* Mango reads the same cases and explains what is holding each one up. */}
-      <button className="board-ask" onClick={() => askMango("Which cases are stuck, blocked or at risk of missing a deadline, and why? What would move each one forward?")}><HelperAvatar size={22} />What's holding things up?</button>
       <label className="board-filter"><input type="checkbox" checked={onlyMine} onChange={event => setOnlyMine(event.target.checked)} /> Only mine</label>
     </div>
     {notice && <p className={`board-notice is-${notice.tone}`} role="status">

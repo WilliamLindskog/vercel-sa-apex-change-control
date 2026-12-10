@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DemoScenario } from "@/app/ui/demo-scenario";
 import Link from "next/link";
 import { Suspense } from "react";
 import { aiActivity } from "@/lib/board";
@@ -16,7 +15,7 @@ const usd = (n: number, digits = 0) => n.toLocaleString("en-US", { style: "curre
 // open cases are read live from their workflows. Filters live in the URL, so a view can be shared as a link.
 export default function AnalyticsPage({ searchParams }: { searchParams: Promise<{ period?: string; line?: string }> }) {
   return <>
-    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Analytics</span></nav><DemoScenario /></header>
+    <header className="topbar"><nav className="breadcrumb" aria-label="Breadcrumb"><span aria-current="page">Analytics</span></nav></header>
     <Suspense fallback={<main className="page an" aria-busy="true"><div className="an-head"><h1>Analytics</h1></div><div className="sk-block" style={{ height: 110 }} /><div className="sk-block" style={{ height: 260 }} /></main>}>
       <Dashboard searchParams={searchParams} />
     </Suspense>
@@ -46,8 +45,6 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
     { label: "Invented citations", value: a.caught.inventedCitations },
     { label: "Model corrections", value: a.caught.modelCorrections },
   ];
-  const ring = 2 * Math.PI * 34;
-  const budgetShare = Math.min(1, a.ai.costUsd / a.ai.budgetUsd);
 
   return <main className="page an">
     <div className="an-head">
@@ -94,16 +91,12 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
       <Bars title="Caught before sign-off" items={caught} />
       <section className="an-card an-spendcard" aria-labelledby="spend">
         <header><h2 id="spend">AI spend</h2></header>
-        <div className="an-ring" role="meter" aria-valuemin={0} aria-valuemax={a.ai.budgetUsd} aria-valuenow={Number(a.ai.costUsd.toFixed(2))} aria-label="AI spend against the monthly budget">
-          <svg width="96" height="96" viewBox="0 0 80 80" aria-hidden="true">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--sunken)" strokeWidth="9" />
-            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--sage)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${Math.max(2, budgetShare * ring)} ${ring}`} transform="rotate(-90 40 40)" />
-          </svg>
-          <span><strong>{usd(a.ai.costUsd, 2)}</strong><small>of {usd(a.ai.budgetUsd)}</small></span>
-        </div>
+        {/* An estimate, and labelled as one: checks in this period × the cost per check measured in the AI test set. */}
+        <p className="an-spend"><strong>{usd(a.ai.costUsd, 2)}</strong><span>estimated for {a.ai.runs} impact checks, at {usd(a.ai.costPerRunUsd, 4)} each (measured in the AI test set)</span></p>
         <p className="an-foot">
           {live.checks === 0 ? "No impact checks run yet" : <>Latest checks: {live.byModel} of {live.checks} by AI{live.fellBack > 0 && <>, {live.fellBack} by the policy rules</>}</>}
           {live.reasons.map(r => <small key={r} className="an-why">Why: {r}</small>)}
+          <small className="an-why">Hard cap: {usd(a.ai.budgetUsd)} a month in AI Gateway</small>
         </p>
       </section>
     </div>

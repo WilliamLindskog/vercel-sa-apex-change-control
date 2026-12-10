@@ -68,15 +68,23 @@ export function HelperBuddy({ thinking = false }: { thinking?: boolean }) {
   </svg>;
 }
 
-// Any page can hand Mango a request: it opens the chat and sends it. Used by the quick actions on a case.
-export const askMango = (text: string) => window.dispatchEvent(new CustomEvent("mango:ask", { detail: text }));
+// Mango has one way in: the round button. A page can offer suggestions for what is on it (a case page offers
+// "What's the hold-up?" for that case); they show inside Mango in place of the general ones.
+export type Suggestion = { label: string; prompt: string };
+export function useMangoSuggestions(suggestions: Suggestion[]) {
+  const key = JSON.stringify(suggestions);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("mango:suggest", { detail: JSON.parse(key) }));
+    return () => { window.dispatchEvent(new CustomEvent("mango:suggest", { detail: [] })); };
+  }, [key]);
+}
 
-const starters = (user: User) => [
+const starters = (user: User): Suggestion[] => [
   "What should I focus on today?",
-  "Who is holding things up?",
+  "Which cases are stuck, blocked or at risk of missing a deadline, and why?",
   user.id === "quinn" ? "Check in with Rachel on UV absorber UV-5" : "Check in with Quinn on Wax W-210",
   "Draft a Q4 report for Coatings",
-];
+].map(text => ({ label: text.startsWith("Which cases") ? "What's holding things up?" : text, prompt: text }));
 
 // Just enough formatting for short answers: bullet lines, **bold**, and a line that is only bold as a section label.
 // Dashes used as punctuation become colons, so answers read cleanly whatever the model writes.
@@ -162,16 +170,13 @@ export function Assistant({ user }: { user: User }) {
 
   const send = (text: string) => { if (!text.trim() || busy) return; sendMessage({ text }); setInput(""); };
 
+  const [pageSuggestions, setPageSuggestions] = useState<Suggestion[]>([]);
   useEffect(() => {
-    const onAsk = (event: Event) => {
-      const text = (event as CustomEvent<string>).detail;
-      setOpen(true);
-      try { localStorage.setItem("apex-helper", "open"); } catch {}
-      sendMessage({ text });
-    };
-    window.addEventListener("mango:ask", onAsk);
-    return () => window.removeEventListener("mango:ask", onAsk);
-  }, [sendMessage]);
+    const onSuggest = (event: Event) => setPageSuggestions((event as CustomEvent<Suggestion[]>).detail);
+    window.addEventListener("mango:suggest", onSuggest);
+    return () => window.removeEventListener("mango:suggest", onSuggest);
+  }, []);
+  const suggestions = pageSuggestions.length ? pageSuggestions : starters(user);
 
   // A chat window that opens above the page from a round button in the lower right. The chat stays in memory when closed.
   const launcher = <button className={`as-launcher ${open ? "is-open" : ""}`} onClick={onToggle} aria-label={open ? "Close Mango" : "Open Mango"} aria-expanded={open} aria-controls="helper-window">
@@ -197,7 +202,7 @@ export function Assistant({ user }: { user: User }) {
       {messages.length === 0 && <div className="as-empty">
         <HelperAvatar size={60} />
         <p>Hi {user.name.split(" ")[0]}. I can sort your day, draft a check-in or write a report.</p>
-        <div className="as-starters">{starters(user).map(text => <button key={text} onClick={() => send(text)}>{text}</button>)}</div>
+        <div className="as-starters">{suggestions.map(s => <button key={s.label} onClick={() => send(s.prompt)}>{s.label}</button>)}</div>
       </div>}
 
       {messages.map(message => <div key={message.id} className={`as-msg is-${message.role}`}>
@@ -216,6 +221,7 @@ export function Assistant({ user }: { user: User }) {
       <div ref={end} />
     </div>
 
+    {messages.length > 0 && pageSuggestions.length > 0 && !busy && <div className="as-starters as-starters-row">{pageSuggestions.map(s => <button key={s.label} onClick={() => send(s.prompt)}>{s.label}</button>)}</div>}
     <form className="as-input" onSubmit={event => { event.preventDefault(); send(input); }}>
       <input value={input} onChange={event => setInput(event.target.value)} placeholder="Ask about your cases…" aria-label="Message" />
       <button className="as-send" disabled={busy || !input.trim()} aria-label="Send">

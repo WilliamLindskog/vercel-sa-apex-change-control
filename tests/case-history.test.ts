@@ -13,10 +13,10 @@ describe("reset line", () => {
     const line = resetEntry("2026-12-09T10:00:00Z", "normal", paula);
     assert.equal(line.by, "paula");
     assert.equal(line.kind, "reset");
-    assert.match(line.text, /^Case reset by Paula Romero: back to its starting point\. Anything done since then must be done again$/);
+    assert.match(line.text, /^Paula Romero started the case over$/);
   });
   test("names the scenario when it isn't the normal one", () => {
-    assert.match(resetEntry("2026-12-09T10:00:00Z", "missing-eu-qualification", paula).text, /\(scenario: EU record missing\)/);
+    assert.match(resetEntry("2026-12-09T10:00:00Z", "missing-eu-qualification", paula).text, /\(EU record missing\)$/);
   });
   test("a demo reset is marked, with no person", () => {
     const line = resetEntry("2026-12-09T10:00:00Z", "normal", null);
