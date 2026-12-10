@@ -1,0 +1,55 @@
+# Runs the impact-check evals (evals/run.mts) on pull requests that could change what the AI finds:
+# the prompt, the model, the policy check, the record lookups or the evals themselves.
+# Each run calls the real model through AI Gateway (about $0.01 a pull request) against the in-process
+# mock of Apex's systems, and fails if any final answer differs from the hand-written expected one.
+# Needs one repository secret: AI_GATEWAY_API_KEY.
+name: AI evals
+
+on:
+  pull_request:
+    paths:
+      - "lib/assessment.ts"
+      - "lib/apex-systems.ts"
+      - "lib/case.ts"
+      - "apex-systems/**"
+      - "evals/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ai-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the impact-check evals
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          EVAL_RUNS: "2"
+        run: |
+          if [ -z "$AI_GATEWAY_API_KEY" ]; then
+            echo "::error::Add an AI Gateway API key as the repository secret AI_GATEWAY_API_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          npm run eval:ci
+      - name: Summary
+        if: always()
+        run: |
+          # The eval only writes new results when every run passed; otherwise the log above shows each run.
+          if ! git diff --quiet evals/results/latest.json; then
+            { echo "### AI evals"; echo '```json'; jq .summary evals/results/latest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -114,7 +114,7 @@ Cache Components is on (`next.config.ts`), with Partial Prefetching.
 ## How the AI was checked
 
 - `npm test`: Policy tests run the mock in-process and check every scenario, every kind of change (formulation, site, packaging) and every correction, without a model.
-- `npm run eval`: real assessments across three scenarios (normal, missing EU qualification, quality system down), checked against hand-written answers. Latest results are in `evals/results/latest.json`: the number of runs matching all expected dispositions, raw model label accuracy, and occurrences of citation IDs absent from retrieved records. The gate requires every run to use the model and match the expected dispositions. Citation relevance and free-text rationale require separate review.
+- `npm run eval`: real assessments across three scenarios (normal, missing EU qualification, quality system down), checked against hand-written answers. Latest results are in `evals/results/latest.json`: the number of runs matching all expected dispositions, raw model label accuracy, and occurrences of citation IDs absent from retrieved records. The gate requires every run to use the model and match the expected dispositions. Citation relevance and free-text rationale require separate review. On pull requests that touch the assessment, the record lookups or the evals, GitHub Actions runs the same gate (`npm run eval:ci`, 2 runs per scenario, about $0.01) using the `AI_GATEWAY_API_KEY` repository secret.
 
 ## Release and rollback
 
