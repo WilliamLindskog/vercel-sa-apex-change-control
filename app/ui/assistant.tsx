@@ -9,14 +9,15 @@ import type { User } from "@/lib/users";
 import { HelperAvatar, HelperBuddy, SlackMark } from "./mango-art";
 import "./assistant.css";
 
-// Mango has one way in: the round button. A page can offer suggestions for what is on it (a case page offers
-// "What's the hold-up?" for that case); they show inside Mango in place of the general ones.
+// Mango has one way in: the round button. A page tells Mango what is on it: a case page names its case, so
+// "this case" means something, and offers suggestions for it that show inside Mango in place of the general ones.
 type Suggestion = { label: string; prompt: string };
-export function useMangoSuggestions(suggestions: Suggestion[]) {
-  const key = JSON.stringify(suggestions);
+type MangoPage = { caseId?: string; suggestions: Suggestion[] };
+export function useMangoPage(page: MangoPage) {
+  const key = JSON.stringify(page);
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("mango:suggest", { detail: JSON.parse(key) }));
-    return () => { window.dispatchEvent(new CustomEvent("mango:suggest", { detail: [] })); };
+    window.dispatchEvent(new CustomEvent("mango:page", { detail: JSON.parse(key) }));
+    return () => { window.dispatchEvent(new CustomEvent("mango:page", { detail: { suggestions: [] } })); };
   }, [key]);
 }
 
@@ -27,11 +28,20 @@ const starters = (user: User): Suggestion[] => [
   "Draft a Q4 report for Coatings",
 ].map(text => ({ label: text.startsWith("Which cases") ? "What's holding things up?" : text, prompt: text }));
 
+type CaseRecord = { id: string; system: string; title: string; detail: string };
+// One or more record IDs in square brackets, e.g. [FG-420-EU] or [QMS-07, REG-EU-07].
+const CITED = /(\[[A-Z][A-Z0-9]*-[A-Z0-9-]+(?:,\s*[A-Z][A-Z0-9]*-[A-Z0-9-]+)*\])/;
+
 // Just enough formatting for short answers: bullet lines, **bold**, and a line that is only bold as a section label.
-// Dashes used as punctuation become colons, so answers read cleanly whatever the model writes.
-function Formatted({ text: raw }: { text: string }) {
+// A cited record, [QMS-07], shows as a small tag naming the record. Dashes used as punctuation become colons.
+function Formatted({ text: raw, records }: { text: string; records: Map<string, CaseRecord> }) {
   const text = raw.replace(/\s+(?:—|–|--)\s+/g, ": ");
-  const bold = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((piece, i) => piece.startsWith("**") && piece.endsWith("**") ? <strong key={i}>{piece.slice(2, -2)}</strong> : piece);
+  const cite = (piece: string, key: number) => {
+    const ids = piece.slice(1, -1).split(/,\s*/);
+    return <span key={key} className="as-cites">{ids.map(id => { const record = records.get(id); return <code key={id} className={`ev-chip is-${record?.system === "Supplier notice" ? "SUP" : record?.system ?? "SUP"}`} title={record ? `${record.title.split(" | ")[1] ?? record.title}: ${record.detail}` : undefined}>{id}</code>; })}</span>;
+  };
+  const inline = (piece: string, key: number) => piece.split(CITED).map((part, i) => i % 2 ? cite(part, key * 100 + i) : part);
+  const bold = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((piece, i) => piece.startsWith("**") && piece.endsWith("**") ? <strong key={i}>{piece.slice(2, -2)}</strong> : inline(piece, i));
   const blocks: React.ReactNode[] = [];
   let list: string[] = [];
   const flush = () => { if (list.length) blocks.push(<ul key={blocks.length}>{list.map((item, i) => <li key={i}>{bold(item)}</li>)}</ul>); list = []; };
@@ -107,15 +117,22 @@ export function Assistant({ user }: { user: User }) {
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, status]);
 
-  const send = (text: string) => { if (!text.trim() || busy) return; sendMessage({ text }); setInput(""); };
-
-  const [pageSuggestions, setPageSuggestions] = useState<Suggestion[]>([]);
+  const [page, setPage] = useState<MangoPage>({ suggestions: [] });
   useEffect(() => {
-    const onSuggest = (event: Event) => setPageSuggestions((event as CustomEvent<Suggestion[]>).detail);
-    window.addEventListener("mango:suggest", onSuggest);
-    return () => window.removeEventListener("mango:suggest", onSuggest);
+    const onPage = (event: Event) => setPage((event as CustomEvent<MangoPage>).detail);
+    window.addEventListener("mango:page", onPage);
+    return () => window.removeEventListener("mango:page", onPage);
   }, []);
+  const pageSuggestions = page.suggestions;
   const suggestions = pageSuggestions.length ? pageSuggestions : starters(user);
+
+  const send = (text: string) => { if (!text.trim() || busy) return; sendMessage({ text }, { body: { caseId: page.caseId } }); setInput(""); };
+
+  // The records Mango read in this chat, so a cited ID can say what it is.
+  const records = new Map<string, CaseRecord>();
+  for (const message of messages) for (const part of message.parts) {
+    if (part.type === "tool-getCase" && part.state === "output-available") for (const record of (part.output as { records?: CaseRecord[] }).records ?? []) records.set(record.id, record);
+  }
 
   // A chat window that opens above the page from a round button in the lower right. The chat stays in memory when closed.
   const launcher = <button className={`as-launcher ${open ? "is-open" : ""}`} onClick={onToggle} aria-label={open ? "Close Mango" : "Open Mango"} aria-expanded={open} aria-controls="helper-window">
@@ -146,8 +163,9 @@ export function Assistant({ user }: { user: User }) {
 
       {messages.map(message => <div key={message.id} className={`as-msg is-${message.role}`}>
         {message.parts.map((part, i) => {
-          if (part.type === "text") return message.role === "user" ? <p key={i}>{part.text}</p> : <Formatted key={i} text={part.text} />;
+          if (part.type === "text") return message.role === "user" ? <p key={i}>{part.text}</p> : <Formatted key={i} text={part.text} records={records} />;
           if (part.type === "tool-getBoard" || part.type === "tool-getHoldUps") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked the board" : "Checking the board…"}</span>;
+          if (part.type === "tool-getCase") return <span key={i} className="as-tool">{part.state === "output-available" ? "Read the case records" : "Reading the case records…"}</span>;
           if (part.type === "tool-getAnalytics") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked analytics" : "Checking analytics…"}</span>;
           if (part.type === "tool-draftReport") return part.state === "output-available" ? <ReportCard key={i} report={part.output as Report} /> : <span key={i} className="as-tool">Drafting a report…</span>;
           if (part.type === "tool-draftCheckIn") return part.state === "output-available" ? <DraftCard key={i} draft={part.output as Draft} /> : <span key={i} className="as-tool">Drafting a check-in…</span>;

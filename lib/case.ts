@@ -165,6 +165,8 @@ export function defaultNote(role: ReviewRole, findings: { product: string; marke
 
 export const dispositions = ["requalification_required", "unaffected", "uncertain", "qualified"] as const;
 export type Disposition = (typeof dispositions)[number];
+// The words people see for each status, on the case page and in Mango's answers.
+export const statusLabel: Record<Disposition, string> = { qualified: "Qualified", requalification_required: "Re-test", unaffected: "Not affected", uncertain: "Can't decide" };
 // Who must resolve an open question: one of the three assessments, or the Product Manager.
 const owners = ["Technical", "Quality", "Regulatory", "Product Manager"] as const;
 
@@ -243,4 +245,6 @@ export type Outcome = { requestId: string; action: "assess" | "sign" | "route"; 
 // it is missing for system events such as "Case opened" or a demo reset.
 export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" };
 
+// A product without its family suffix, e.g. "Aeroshield 420".
+export const shortName = (product: string) => product.replace(/ \(eu\)$/i, "").replace(/ (Protective Coating|Plastic Additive)$/i, "");
 export const marketLabel = (market: string) => (market === "EU" ? "EMEA" : "United States");

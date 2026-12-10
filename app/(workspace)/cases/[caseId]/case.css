@@ -123,7 +123,6 @@
 .cw-latest span { color: var(--ink-2); }
 
 /* Evidence grid: products down, systems across, record chips in each cell */
-.ev-chip { padding: 1px 7px; border-radius: 6px; background: var(--marigold-bg); color: var(--marigold-ink); font: 600 11.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; cursor: help; }
 .ev-chip.is-gap { background: var(--rose-bg); color: var(--rose); font-family: inherit; }
 .ev-none { color: var(--line-strong); }
 
@@ -162,10 +161,6 @@ button.as-row:hover { background: var(--ground); }
 .as-product em { flex: none; padding: 0 6px; border-radius: 6px; background: var(--sunken); color: var(--ink-3); font-size: 11px; font-style: normal; font-weight: 700; }
 .as-notice { color: var(--ink-2); font-size: 13px; font-weight: 600; }
 .as-records { display: flex; flex-wrap: wrap; gap: 4px; }
-.ev-chip.is-ERP { background: #f3e6d4; color: #7a5326; }
-.ev-chip.is-QMS { background: var(--marigold-bg); color: var(--marigold-ink); }
-.ev-chip.is-Regulatory { background: var(--sage-bg); color: var(--sage); }
-.ev-chip.is-SUP { background: var(--sunken); color: var(--ink-2); }
 .as-how { border-top: 1px solid var(--line); padding-top: 10px; }
 .as-how summary { display: flex; min-height: 24px; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ink-3); font-size: 12.5px; cursor: pointer; list-style: none; }
 .as-how summary::-webkit-details-marker { display: none; }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { defaultNote, marketLabel, type CaseState, type Finding, type SupplierChange } from "@/lib/case";
+import { defaultNote, marketLabel, shortName, type CaseState, type Finding, type SupplierChange } from "@/lib/case";
 import { noticeFacts, type CustomerNotice, type NoticeDrafts } from "@/lib/notices";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
-import { useMangoSuggestions } from "@/app/ui/assistant";
+import { useMangoPage } from "@/app/ui/assistant";
 import { postJson } from "@/app/ui/fetch-json";
 
 // The case page's "next step" card: what the signed-in person does now, or who the case is waiting for,
@@ -58,11 +58,16 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
   const isMe = owner.id === user.id;
   // Not your turn: Mango offers to nudge the person or explain the hold-up on this case.
   const waiting = !isMe && state && !state.routed;
-  useMangoSuggestions(waiting ? [
-    { label: `What's the hold-up on ${change.materialName}?`, prompt: `What is holding up ${change.materialName} (${change.id}), and what would move it forward?` },
-    { label: `Nudge ${owner.name.split(" ")[0]}`, prompt: `Draft a friendly check-in to ${owner.name} about ${change.materialName} (${change.id}). What they need to do: ${task}` },
-    ...(view === "blocked" ? [{ label: "Chase the missing record", prompt: `On ${change.materialName} (${change.id}) a record is missing. Who should recover it? Draft a short message to them.` }] : []),
-  ] : []);
+  // Once there is an impact check, Mango can explain it from the records: why the first re-test is a re-test.
+  const retest = !assessing && state?.assessment?.assessment.findings.find(f => f.disposition === "requalification_required");
+  useMangoPage({ caseId: change.id, suggestions: [
+    ...(retest ? [{ label: `Why is ${shortName(retest.product)} (${retest.market}) a re-test?`, prompt: `Why is ${retest.product} (${marketLabel(retest.market)}) a re-test on this case?` }] : []),
+    ...(waiting ? [
+      { label: `What's the hold-up on ${change.materialName}?`, prompt: `What is holding up ${change.materialName} (${change.id}), and what would move it forward?` },
+      { label: `Nudge ${owner.name.split(" ")[0]}`, prompt: `Draft a friendly check-in to ${owner.name} about ${change.materialName} (${change.id}). What they need to do: ${task}` },
+      ...(view === "blocked" ? [{ label: "Chase the missing record", prompt: `On ${change.materialName} (${change.id}) a record is missing. Who should recover it? Draft a short message to them.` }] : []),
+    ] : []),
+  ] });
   const suggested = signRole ? defaultNote(signRole, state?.assessment?.assessment.findings ?? [], change) : "";
   if (signRole && isMe) {
     action = <div className="cw-sign">
