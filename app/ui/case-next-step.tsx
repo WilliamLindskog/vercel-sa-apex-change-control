@@ -98,12 +98,12 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
       <ol>{state.log.slice(-3).reverse().map((entry, i) => <li key={i}><time>{stamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
     </div>}
     {canRerun && !assessing && state && <div className="cw-rerun">
-      <button ref={rerunTrigger} className="btn btn-secondary" onClick={() => setConfirmingRerun(open => !open)} aria-expanded={confirmingRerun} aria-controls="rerun-confirm" disabled={busy}>{state.routed ? "Reopen and check again" : "Run again"}</button>
+      <button ref={rerunTrigger} className="btn btn-secondary" onClick={() => setConfirmingRerun(open => !open)} aria-expanded={confirmingRerun} aria-controls="rerun-confirm" disabled={busy}>{state.routed ? "Reopen and check again" : "Run the impact check again"}</button>
       {confirmingRerun && <div id="rerun-confirm" className="cw-confirm" role="group" aria-labelledby="rerun-msg">
         <p id="rerun-msg">{rerunConsequence}</p>
         <div className="cw-confirm-actions">
           <button className="btn btn-secondary" autoFocus onClick={() => { setConfirmingRerun(false); rerunTrigger.current?.focus(); }}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy} onClick={() => { setConfirmingRerun(false); onAssess(); }}>{state.routed ? "Yes, reopen and check again" : "Yes, run again"}</button>
+          <button className="btn btn-primary" disabled={busy} onClick={() => { setConfirmingRerun(false); onAssess(); }}>{state.routed ? "Yes, reopen and check again" : "Yes, run it again"}</button>
         </div>
       </div>}
     </div>}
