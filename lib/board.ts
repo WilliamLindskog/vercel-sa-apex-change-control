@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { latestState, openCase } from "./case-store";
-import { supplierChanges, REPLAYED_MODEL, type CaseState, type SupplierChange } from "./case";
+import { daysBefore, supplierChanges, REPLAYED_MODEL, type CaseState, type SupplierChange } from "./case";
 import { filedChanges } from "./changes";
 import { cases, summaryOf, type CaseSummary, type Stage } from "./cases";
 import { reviewOrder, type ReviewRole } from "./users";
@@ -53,7 +53,7 @@ async function liveCard({ summary, change }: { summary: CaseSummary; change: Sup
   const state = await latestState(await openCase(summary.id));
   const at = stageOf(change, state);
   const days = Math.max(0, ...(state?.assessment?.assessment.findings ?? []).filter(f => f.disposition !== "unaffected").map(f => f.noticeDays ?? 0));
-  const noticeBy = days ? new Date(Date.parse(`${summary.deadline}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10) : undefined;
+  const noticeBy = days ? daysBefore(summary.deadline, days) : undefined;
   return { ...summary, ...at, becomes: change.becomes, noticeBy, noticeDays: days || undefined, version: state?.version ?? 0, runId: state?.runId ?? "", sentAt: state?.routed?.at };
 }
 

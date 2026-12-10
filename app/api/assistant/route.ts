@@ -4,6 +4,7 @@ import { z } from "zod";
 import { aiAvailable, FALLBACK_MODELS, PRIMARY_MODEL } from "@/lib/assessment";
 import { analytics, periods, productLines } from "@/lib/analytics";
 import { boardCards } from "@/lib/board";
+import { daysUntil } from "@/lib/case";
 import { stages } from "@/lib/cases";
 import { overHourlyLimit } from "@/lib/rate-limit";
 import { currentUser } from "@/lib/session";
@@ -29,7 +30,6 @@ function holdUp(card: Awaited<ReturnType<typeof boardCards>>[number]): { attenti
 }
 
 const dayMonth = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const daysUntil = (date: string) => Math.ceil((new Date(date).getTime() - Date.now()) / 86_400_000);
 
 export async function POST(request: Request) {
   const user = await currentUser();

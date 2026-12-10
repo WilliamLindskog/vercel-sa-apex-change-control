@@ -6,7 +6,7 @@ import { z } from "zod";
 // VPC peering); here they go to a mock deployed as its own Vercel project.
 
 export type Scenario = "normal" | "missing-eu-qualification" | "qms-outage";
-export type SystemName = "ERP" | "QMS" | "Regulatory";
+type SystemName = "ERP" | "QMS" | "Regulatory";
 
 export type SourceRecord = { id: string; system: SystemName | "Supplier notice"; title: string; detail: string };
 export type SystemCall = { system: SystemName; endpoint: string; status: number; ms: number };
@@ -42,7 +42,7 @@ const recordNotFound = (body: unknown) => {
   return typeof code === "string" && code.endsWith("_NOT_FOUND");
 };
 
-export type ConnectionCheck = { ok: true; ms: number } | { ok: false; reason: string };
+type ConnectionCheck = { ok: true; ms: number } | { ok: false; reason: string };
 
 // Is the configured address really Apex's systems, and does it accept our token? Run before every impact check
 // and on the Connections page. Two small reads: the gateway's health (names the systems behind it) and one
@@ -68,7 +68,7 @@ export async function checkConnection(): Promise<ConnectionCheck> {
 const title = (text: string) => text.toLowerCase().replace(/(^|[\s(/-])\S/g, s => s.toUpperCase()).replace(/\bCI-17(\w?)\b/gi, m => m.toUpperCase()).replace(/\b(Uv|Hals|Pd|Pb|Py|Ao|Sx|Cr|R-\d+n?)\b/g, m => m.toUpperCase());
 // 99991231 is how SAP says "no end date".
 const sapDate = (d: string) => (d === "99991231" ? "not planned" : `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
-export const marketFor = (salesOrg: string) => (salesOrg.startsWith("EU") ? "EU" : "US");
+const marketFor = (salesOrg: string) => (salesOrg.startsWith("EU") ? "EU" : "US");
 
 // A session with the systems of record: it remembers every record it read and every call it made,
 // so the assessment can be checked against what was actually retrieved.

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { BoardCard } from "@/lib/board";
+import { DAY } from "@/lib/case";
 import { stages } from "@/lib/cases";
 
-const DAY = 86_400_000;
 const parse = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 const short = (time: number) => new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 

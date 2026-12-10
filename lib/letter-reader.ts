@@ -5,7 +5,7 @@ import { apexSession } from "./apex-systems";
 import { boardCards } from "./board";
 import { allChanges, fileChange } from "./changes";
 import { openCase } from "./case-store";
-import { lineTeam } from "./cases";
+import { lineTeam } from "./case";
 import {
   blocked, caseTitle, checksFor, lineOf, letterSchema, matchMaterial, shortMaterialName, unquoted,
   type CaseDraft, type Check, type LetterReading, type SapMaterial,
