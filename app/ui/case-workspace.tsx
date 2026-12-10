@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SourceRecord } from "@/lib/apex-systems";
-import type { AssessmentRun, CaseState, Disposition, Finding } from "@/lib/case";
-import { daysUntil, displayDate, type SupplierChange } from "@/lib/case";
+import type { AssessmentRun, CaseState, Finding } from "@/lib/case";
+import { daysUntil, displayDate, shortName, statusLabel, type SupplierChange } from "@/lib/case";
 import type { CustomerNotice } from "@/lib/notices";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
 import { NextStep, stamp, type View } from "@/app/ui/case-next-step";
@@ -18,13 +18,11 @@ import { scenarioLabel } from "@/lib/demo-scenario";
 
 type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "route"; notices?: CustomerNotice[] };
 
-const statusLabel: Record<Disposition, string> = { qualified: "Qualified", requalification_required: "Re-test", unaffected: "Not affected", uncertain: "Can't decide" };
 const viewLabel: Record<View, string> = { unassessed: "Not assessed", review: "In review", ready: "To send", routed: "Plan sent", blocked: "Blocked" };
 // Evidence grid columns: the three systems of record.
 const evSystems = ["ERP", "QMS", "Regulatory"] as const;
 const evLabel: Record<(typeof evSystems)[number], string> = { ERP: "SAP", QMS: "Veeva", Regulatory: "Regulatory" };
 const marketTag = (market: string) => (market === "EU" ? "EU" : "US");
-const shortName = (product: string) => product.replace(/ \(eu\)$/i, "").replace(/ (Protective Coating|Plastic Additive)$/i, "");
 const fullStamp = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const changeLabel: Record<SupplierChange["changeType"], string> = { FORMULATION: "Formulation change", SITE: "Site change", PACKAGING: "Packaging change" };
 

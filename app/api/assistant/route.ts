@@ -4,18 +4,20 @@ import { z } from "zod";
 import { aiAvailable, FALLBACK_MODELS, PRIMARY_MODEL } from "@/lib/assessment";
 import { analytics, periods, productLines } from "@/lib/analytics";
 import { boardCards } from "@/lib/board";
-import { daysUntil } from "@/lib/case";
+import { daysUntil, marketLabel, statusLabel } from "@/lib/case";
+import { latestState, openCase } from "@/lib/case-store";
 import { stages } from "@/lib/cases";
+import { findChange } from "@/lib/changes";
 import { overHourlyLimit } from "@/lib/rate-limit";
 import { currentUser } from "@/lib/session";
-import { users } from "@/lib/users";
+import { reviewOrder, users } from "@/lib/users";
 
 export const maxDuration = 30;
 
 // Spend guards. The AI Gateway budget ($5/month) is the hard cap; these keep one person from using it up.
 const MAX_HISTORY = 12;          // only the latest turns go to the model
 const MAX_OUTPUT_TOKENS = 900;
-const MAX_STEPS = 5;             // read the board or analytics, maybe draft something, answer
+const MAX_STEPS = 5;             // read the board, a case or analytics, maybe draft something, answer
 const PER_USER_PER_HOUR = 30;
 
 // Which section of a "what's holding things up" answer a case belongs in, and why, decided here so the model
@@ -31,6 +33,30 @@ function holdUp(card: Awaited<ReturnType<typeof boardCards>>[number]): { attenti
 
 const dayMonth = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+// One case as its page shows it: the change, the impact check with the records each finding cites, open questions,
+// sign-offs and recent history. Mango answers questions about a case from this and nothing else.
+async function caseFile(caseId: string) {
+  const change = await findChange(caseId);
+  if (!change) return { error: "There is no case with that ID." };
+  const state = await latestState(await openCase(caseId));
+  if (!state) return { error: "The case is still opening. Try again in a moment." };
+  const run = state.assessment;
+  const records = new Map([...change.documents, ...(run?.sources ?? [])].map(r => [r.id, { id: r.id, system: r.system, title: r.title, detail: r.detail }]));
+  return {
+    caseId, material: change.materialName, becomes: change.becomes, supplier: change.supplier,
+    change: change.change, materialImpact: change.materialImpact, changeTakesEffect: dayMonth(change.deadline),
+    impactCheck: !run ? "Not run yet." : state.assessing ? "Running now." : {
+      summary: run.assessment.summary,
+      findings: run.assessment.findings.map(f => ({ product: f.product, market: marketLabel(f.market), status: statusLabel[f.disposition], why: f.rationale, records: f.evidenceIds, customerNoticeDays: f.noticeDays })),
+      openQuestions: run.assessment.openQuestions.map(q => ({ product: q.finishedGood, question: q.detail, whoResolves: q.owner })),
+    },
+    records: [...records.values()],
+    signOffs: reviewOrder.map(role => ({ assessment: role, signedBy: state.signOffs[role]?.reviewer ?? null, note: state.signOffs[role]?.note ?? null })),
+    planSent: state.routed ? `by ${state.routed.by} on ${dayMonth(state.routed.at.slice(0, 10))}` : "not yet",
+    recentHistory: state.log.slice(-8).map(entry => `${dayMonth(entry.at.slice(0, 10))}: ${entry.text}`),
+  };
+}
+
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
@@ -38,7 +64,9 @@ export async function POST(request: Request) {
 
   if (await overHourlyLimit("assistant", user.id, PER_USER_PER_HOUR)) return Response.json({ error: "That's a lot of questions for one hour. Try again a little later." }, { status: 429 });
 
-  const { messages }: { messages: UIMessage[] } = await request.json();
+  // caseId: the case page the person has open, if any, so "this case" means something.
+  const { messages, caseId }: { messages: UIMessage[]; caseId?: string } = await request.json();
+  const openChange = typeof caseId === "string" ? await findChange(caseId) : null;
   const nameOf = (id?: string) => users.find(u => u.id === id);
 
   const result = streamText({
@@ -46,19 +74,25 @@ export async function POST(request: Request) {
     system: [
       `You are Mango, the team assistant. You help ${user.name} (${user.title}) at Apex Additives keep supplier-change cases moving.`,
       `Today is ${new Date().toDateString()}.`,
-      "Always call getBoard before talking about cases; never guess a case, person, stage or date.",
+      openChange ? `${user.name.split(" ")[0]} has the case for ${openChange.materialName} (${openChange.id}) open. "This case", "here" or a product name without a case means that one.` : "",
+      "Always call getBoard or getCase before talking about cases; never guess a case, person, stage, date or finding.",
+      [
+        "For a question about one case (why a product is a re-test, what a record says, who signed, what is left, what is holding it up), call getCase and answer only from what it returns, in at most 4 short bullets or sentences.",
+        "After each statement drawn from a record, cite that record by its ID in square brackets, e.g. [QLF-US-14] or [SUP-02], using only IDs that getCase returned in records or findings. Sign-offs, the plan and history are not records: state them without a citation.",
+        "Use its status words (Re-test, Not affected, Can't decide, Qualified). If the records do not answer the question, say so plainly and say who could find out.",
+      ].join("\n"),
       "To prioritise: cases where isYourTurn is true come first, ordered by fewest daysLeft; then blocked cases; then other open cases by fewest daysLeft. Give at most 3 items, one line each: the material in bold, then the action and why.",
       "To check in with someone, call draftCheckIn with a short, friendly message (2-3 sentences) in the sender's voice. You only draft it; the person sends it. After drafting, reply with one short line at most and do not repeat the message.",
       "For numbers on time saved, cost, notices or problems caught, call getAnalytics. To write a report, call getAnalytics for that period and product line, then call draftReport using only those numbers; never invent figures.",
       [
-        "When asked what is holding things up, or why cases are late, stuck or blocked: call only getHoldUps (not getBoard) and answer in exactly this shape.",
+        "When asked what is holding things up across cases, or why cases are late, stuck or blocked: call only getHoldUps (not getBoard) and answer in exactly this shape.",
         "For each section it returns, in order, write the title in bold on its own line, then one bullet per case, in order:",
         "- **Material**: waiting on <waitingOn> (<stage>), <reason>. Next step: <one concrete action, at most 12 words>.",
         "Write 'your turn' when waitingOn is 'you'. Add no other cases, sections or details. Finish with one sentence offering to draft check-ins. If there are no sections, say that nothing is held up.",
       ].join("\n"),
       "Write in a professional, neutral tone: complete, concise sentences, no filler or exclamation marks. Never use dashes (—, – or --) as punctuation; use a colon or a full stop instead.",
       "Be brief and plain. Use short bullet lists. No headings, no italics, no case IDs. Refer to cases by material name, e.g. 'Wax W-210'.",
-    ].join("\n"),
+    ].filter(Boolean).join("\n"),
     messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     // A drafted card is the answer: stop there so the model never repeats it as text.
@@ -89,6 +123,11 @@ export async function POST(request: Request) {
         }))
           // Already in priority order (your turn, then blocked, then the rest; soonest first), so small models don't have to sort.
           .sort((a, b) => Number(b.isYourTurn) - Number(a.isYourTurn) || Number(b.blocked) - Number(a.blocked) || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9)),
+      }),
+      getCase: tool({
+        description: "One case in full: the change, the impact check findings with the records each one cites, open questions, sign-offs, and recent history. Use for any question about a single case.",
+        inputSchema: z.object({ caseId: z.string().describe("Case ID, e.g. SCC-2026-041") }),
+        execute: async ({ caseId }) => caseFile(caseId),
       }),
       // What is holding cases up, already grouped, so the answer lists each case once with its exact reason.
       getHoldUps: tool({
