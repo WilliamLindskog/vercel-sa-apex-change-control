@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SourceRecord } from "@/lib/apex-systems";
 import type { AssessmentRun, CaseState, Disposition, Finding } from "@/lib/case";
-import { defaultNote, displayDate, getChange, type SupplierChange } from "@/lib/case";
+import { defaultNote, displayDate, getChange, marketLabel, type SupplierChange } from "@/lib/case";
+import { noticeFacts, type CustomerNotice, type NoticeDrafts } from "@/lib/notices";
 import { reviewOrder, type ReviewRole, type User } from "@/lib/users";
 import { askMango, HelperAvatar } from "@/app/ui/assistant";
 import { sendCaseAction } from "@/app/ui/case-action";
@@ -16,7 +17,7 @@ import { scenarioLabel } from "@/lib/demo-scenario";
 // raw-material change touches (impact check), and what you should do now (next step).
 
 type View = "unassessed" | "review" | "ready" | "routed" | "blocked";
-type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "route" };
+type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "route"; notices?: CustomerNotice[] };
 
 const statusLabel: Record<Disposition, string> = { qualified: "Qualified", requalification_required: "Re-test", unaffected: "Not affected", uncertain: "Can't decide" };
 const viewLabel: Record<View, string> = { unassessed: "Not assessed", review: "In review", ready: "To send", routed: "Plan sent", blocked: "Blocked" };
@@ -165,7 +166,7 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
       <div className="cw-grid">
         {/* 3. What to do now: first in reading order, beside the impact check on wide screens. */}
         <NextStep key={`${user.id}:${run?.completedAt ?? "pending"}`} change={change} view={view} state={state} user={user} lead={lead} person={person} questions={questions} busy={busy} assessing={assessing} canRerun={user.id === lead.id && Boolean(run)}
-          onAssess={() => send({ type: "assess" })} onRoute={() => send({ type: "route" })} onSign={(role, note) => send({ type: "sign", role, note })} />
+          onAssess={() => send({ type: "assess" })} onRoute={notices => send({ type: "route", notices })} onSign={(role, note) => send({ type: "sign", role, note })} />
 
         {/* 2. The impact check: every final product the raw-material change could touch, its status, notice and records. */}
         <section className={`cw-assess is-${view}`} aria-labelledby="assess-h" aria-busy={assessing}>
@@ -243,7 +244,7 @@ export function CaseWorkspace({ caseId, user, directory }: { caseId: string; use
 function NextStep({ change, view, state, user, lead, person, questions, busy, assessing, canRerun, onAssess, onRoute, onSign }: {
   change: SupplierChange; view: View; state: CaseState | null; user: User; lead: User; person: (who: ReviewRole | "Product Manager") => User;
   questions: { finishedGood: string; owner: ReviewRole | "Product Manager"; detail: string }[]; busy: boolean; assessing: boolean; canRerun: boolean;
-  onAssess: () => void; onRoute: () => void; onSign: (role: ReviewRole, note: string) => void;
+  onAssess: () => void; onRoute: (notices?: CustomerNotice[]) => void; onSign: (role: ReviewRole, note: string) => void;
 }) {
   const [note, setNote] = useState("");
   const [confirmingRerun, setConfirmingRerun] = useState(false);
@@ -265,7 +266,7 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
   else if (view === "unassessed") { owner = lead; task = "Run the impact check to see which final products and markets use this raw material."; action = <button className="btn btn-primary" onClick={onAssess} disabled={busy}>Run impact check</button>; }
   else if (view === "blocked") { owner = person(questions[0]?.owner ?? "Regulatory"); task = questions[0]?.detail ?? "Resolve the missing record."; }
   else if (view === "review") { signRole = reviewOrder.find(review => !state.signOffs[review]) ?? null; owner = signRole ? person(signRole) : lead; task = signRole ? reviewTask[signRole] : ""; }
-  else if (view === "ready") { owner = lead; task = "All three plans are approved. Send the testing and customer-notice plan to Purchasing and Customer Service."; action = <button className="btn btn-primary" onClick={onRoute} disabled={busy}>Send the plan</button>; }
+  else if (view === "ready") { owner = lead; task = "All three plans are approved. Send the testing and customer-notice plan to Purchasing and Customer Service."; action = <SendPlan change={change} findings={state.assessment?.assessment.findings ?? []} busy={busy} onSend={onRoute} />; }
   else { owner = lead; task = `Plan sent to Purchasing and Customer Service ${state.routed ? stamp(state.routed.at) : ""}. ${lead.name.split(" ")[0]} follows up on testing and notices.`; }
 
   const isMe = owner.id === user.id;
@@ -289,6 +290,10 @@ function NextStep({ change, view, state, user, lead, person, questions, busy, as
     </div>
     <p className="cw-next-task">{task}</p>
     {action}
+    {state?.routed?.notices && <details className="cw-sent-notices">
+      <summary>Customer notices sent ({state.routed.notices.length})</summary>
+      {state.routed.notices.map(n => <article key={n.market}><h3>{marketLabel(n.market)}: {n.subject}</h3><p>{n.body}</p></article>)}
+    </details>}
     {questions.length > 1 && <ul className="cw-next-more">{questions.slice(1).map(q => <li key={`${q.finishedGood}-${q.owner}`}><strong>{person(q.owner).name.split(" ")[0]}:</strong> {q.detail}</li>)}</ul>}
     {/* Not your turn: Mango can nudge the person, or explain the hold-up, in one click. */}
     {!isMe && state && !state.routed && <div className="cw-mango">
@@ -356,5 +361,54 @@ function CallTimeline({ calls }: { calls: AssessmentRun["calls"] }) {
       </div>
     </div>)}
     <div className="act-axis"><span>0</span><span>{total} ms of lookups</span></div>
+  </div>;
+}
+
+// Sending the plan, with the customer notices it needs. The AI drafts them from the signed impact check;
+// the Product Manager reads and edits them, and they are recorded on the case with the plan.
+function SendPlan({ change, findings, busy, onSend }: { change: SupplierChange; findings: Finding[]; busy: boolean; onSend: (notices?: CustomerNotice[]) => void }) {
+  const markets = noticeFacts(change, findings);
+  const [drafts, setDrafts] = useState<NoticeDrafts | null>(null);
+  const [notices, setNotices] = useState<CustomerNotice[]>([]);
+  const [drafting, setDrafting] = useState(false);
+  const [problem, setProblem] = useState("");
+
+  async function draft() {
+    setDrafting(true); setProblem("");
+    try {
+      const response = await fetch(`/api/cases/${change.id}/notices`, { method: "POST" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "The notices couldn't be drafted. Try again.");
+      setDrafts(result); setNotices(result.notices);
+    } catch (reason) {
+      setProblem(reason instanceof Error ? reason.message : "The notices couldn't be drafted. Try again.");
+    } finally {
+      setDrafting(false);
+    }
+  }
+  const update = (market: CustomerNotice["market"], part: Partial<CustomerNotice>) => setNotices(all => all.map(n => n.market === market ? { ...n, ...part } : n));
+
+  if (!markets.length) return <div className="cw-notices">
+    <p className="cw-notices-note">No customer notice is needed for this change.</p>
+    <button className="btn btn-primary" onClick={() => onSend()} disabled={busy}>Send the plan</button>
+  </div>;
+
+  if (!drafts) return <div className="cw-notices">
+    <p className="cw-notices-note">Customers in {markets.map(m => marketLabel(m.market)).join(" and ")} must be told. The AI drafts {markets.length === 1 ? "the notice" : "one notice per market"} from the impact check; you read and edit before sending.</p>
+    <button className="btn btn-primary" onClick={draft} disabled={drafting}>{drafting ? "Drafting…" : markets.length === 1 ? "Draft the customer notice" : "Draft the customer notices"}</button>
+    {problem && <p className="form-error" role="alert">{problem}</p>}
+  </div>;
+
+  const replaced = drafts.replaced.map(marketLabel).join(" and ");
+  return <div className="cw-notices">
+    <p className="cw-notices-note">{drafts.by === "ai"
+      ? replaced ? `Drafted by AI. The ${replaced} draft left out a product, material or date, so it uses the standard wording.` : "Drafted by AI from the impact check, and checked for every product, material and date. Read before sending."
+      : `Standard wording, filled in from the impact check. ${drafts.reason ?? ""}`}</p>
+    {notices.map(n => <fieldset key={n.market} className="cw-notice">
+      <legend>{marketLabel(n.market)} customers</legend>
+      <label><span>Subject</span><input value={n.subject} maxLength={140} onChange={event => update(n.market, { subject: event.target.value })} /></label>
+      <label><span>Notice</span><textarea rows={9} value={n.body} maxLength={2000} onChange={event => update(n.market, { body: event.target.value })} /></label>
+    </fieldset>)}
+    <button className="btn btn-primary" onClick={() => onSend(notices)} disabled={busy || notices.some(n => n.subject.trim().length < 3 || n.body.trim().length < 20)}>{busy ? "Sending…" : `Send the plan and ${notices.length === 1 ? "notice" : "notices"}`}</button>
   </div>;
 }

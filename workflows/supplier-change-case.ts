@@ -20,7 +20,7 @@ import { durableAssessment } from "./assessment";
 export type CaseCommand =
   | { type: "assess"; by: string; actor?: string; requestId?: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
   | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; requestId?: string; note: string; at: string }
-  | { type: "route"; runId?: string; version?: number; by: string; actor?: string; requestId?: string; to: string; at: string }
+  | { type: "route"; runId?: string; version?: number; by: string; actor?: string; requestId?: string; to: string; at: string; notices?: NonNullable<CaseState["routed"]>["notices"] }
   | { type: "close"; by: string; at: string };
 
 
@@ -137,8 +137,10 @@ async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type
   }
 
   if (command.type === "route") {
-    await recordAudit(state.caseId, { event: "routed", by: command.by, actor: command.actor, to: command.to, at: command.at });
-    state = { ...state, routed: { by: command.by, to: command.to, at: command.at }, log: [...state.log, { at: command.at, text: `Plan routed to ${command.to} by ${command.by}`, by: command.actor }] };
+    const notices = command.notices?.length ? command.notices : undefined;
+    await recordAudit(state.caseId, { event: "routed", by: command.by, actor: command.actor, to: command.to, at: command.at, notices });
+    const with_ = notices ? `, with ${notices.length === 1 ? "a customer notice" : `${notices.length} customer notices`}` : "";
+    state = { ...state, routed: { by: command.by, to: command.to, at: command.at, notices }, log: [...state.log, { at: command.at, text: `Plan routed to ${command.to} by ${command.by}${with_}`, by: command.actor }] };
   }
 
   state = { ...state, version: state.version + 1 };

@@ -211,7 +211,8 @@ export type CaseState = {
   assessing: boolean;
   assessment: AssessmentRun | null;
   signOffs: Record<ReviewRole, SignOff | null>;
-  routed: { by: string; to: string; at: string } | null;
+  // notices: the customer notices the Product Manager approved when sending, one per market.
+  routed: { by: string; to: string; at: string; notices?: { market: "US" | "EU"; subject: string; body: string }[] } | null;
   aiRuns: { day: string; count: number };
   // Live progress of the running assessment, one entry per lookup. Cleared when a new assessment starts.
   progress: ProgressItem[];

@@ -17,7 +17,8 @@ const request = { requestId: z.string().regex(/^[\w-]{8,64}$/).optional() };
 const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("assess"), ...request }),
   z.object({ type: z.literal("sign"), ...snapshot, ...request, role: z.enum(reviewOrder as [ReviewRole, ...ReviewRole[]]), note: z.string().trim().min(3).max(600) }),
-  z.object({ type: z.literal("route"), ...snapshot, ...request }),
+  // notices: the customer notices the Product Manager approved, as edited. One per market at most.
+  z.object({ type: z.literal("route"), ...snapshot, ...request, notices: z.array(z.object({ market: z.enum(["US", "EU"]), subject: z.string().trim().min(3).max(140), body: z.string().trim().min(20).max(2000) })).max(2).refine(n => new Set(n.map(x => x.market)).size === n.length, "One notice per market").optional() }),
   z.object({ type: z.literal("scenario"), scenario: z.enum(["normal", "missing-eu-qualification", "qms-outage"]) }),
 ]);
 
