@@ -4,8 +4,6 @@
 .brief-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 18px; height: 64px; padding: 0 clamp(20px, 4vw, 48px); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--ground) 90%, transparent); backdrop-filter: blur(10px); }
 .brief-brand { color: var(--ink); text-decoration: none; }
 .brief-bar > span { color: var(--ink-3); font-size: 13.5px; }
-.brief-cta { margin-left: auto; padding: 8px 16px; border-radius: 999px; background: var(--action); color: #fff8ef; font-size: 14px; font-weight: 600; text-decoration: none; }
-.brief-cta:hover { background: var(--action-hover); }
 
 .brief-main { width: min(920px, 100% - 40px); margin: 0 auto; padding: 56px 0 96px; }
 .brief h1, .brief h2 { font-family: var(--serif); font-weight: 500; font-variation-settings: "SOFT" 100, "opsz" 96; letter-spacing: -.02em; text-wrap: balance; }

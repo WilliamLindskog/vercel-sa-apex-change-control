@@ -1,19 +1,17 @@
 import type { CaseState } from "@/lib/case";
+import { fetchJson, postJson } from "./fetch-json";
 
 // Send one action to a case and wait until the case says what happened to it. Used by the case page and the board.
 // Each action carries a request ID; the case records it as accepted or rejected (CaseState.outcomes), so the
 // answer is about this action, not about whatever else happened on the case meanwhile.
 
-export type ActionResult = { state: CaseState; rejected?: string; failed?: string };
+type ActionResult = { state: CaseState; rejected?: string; failed?: string };
 
-const newRequestId = () => crypto.randomUUID();
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function readCase(caseId: string): Promise<CaseState> {
-  const response = await fetch(`/api/cases/${caseId}`, { cache: "no-store" });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "The case couldn't be loaded just now. Try again in a moment.");
-  return response.json();
-}
+// The case's latest snapshot, never from a cache.
+export const readCase = (caseId: string) =>
+  fetchJson<CaseState>(`/api/cases/${caseId}`, { cache: "no-store" }, { failed: "The case couldn't be loaded just now. Try again in a moment." });
 
 export async function sendCaseAction(
   caseId: string,
@@ -21,14 +19,9 @@ export async function sendCaseAction(
   before: { runId?: string; version?: number } | null,
   onUpdate?: (state: CaseState) => void,
 ): Promise<ActionResult> {
-  const requestId = newRequestId();
-  let response: Response;
-  try {
-    response = await fetch(`/api/cases/${caseId}/commands`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...command, requestId, runId: before?.runId, version: before?.version }) });
-  } catch {
-    throw new Error("No connection to Apex just now. Nothing was sent. Try again in a moment.");
-  }
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? "That didn't go through. Try again in a moment.");
+  const requestId = crypto.randomUUID();
+  await postJson(`/api/cases/${caseId}/commands`, { ...command, requestId, runId: before?.runId, version: before?.version },
+    { offline: "No connection to Apex just now. Nothing was sent. Try again in a moment." });
 
   // An impact check takes a while; sign-offs and sends take a second or two.
   for (let i = 0; i < 180; i++) {

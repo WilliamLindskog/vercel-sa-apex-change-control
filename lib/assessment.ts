@@ -37,7 +37,7 @@ const AI_RUNS_PER_CASE_PER_DAY = Number(process.env.AI_RUNS_PER_CASE_PER_DAY ?? 
 const MAX_AGENT_STEPS = 8;        // each step is one model call; 3 to 5 are normal for this case
 const MAX_OUTPUT_TOKENS = 2_000;  // per model call; the assessment itself is well under 1,000
 
-type StepMeta = { usage: { inputTokens?: number; outputTokens?: number }; providerMetadata?: Record<string, unknown> };
+export type StepMeta = { usage: { inputTokens?: number; outputTokens?: number }; providerMetadata?: Record<string, unknown> };
 
 // Which model actually answered each model call, from Gateway's routing record, and what the run cost.
 // The SDK's response.modelId echoes the requested model even when Gateway fell back to another one.
@@ -117,7 +117,7 @@ export async function establishFacts(session: ApexSession, change: SupplierChang
   return facts;
 }
 
-export function rulesAssessment(facts: Fact[], change: SupplierChange = demoChange): Assessment {
+function rulesAssessment(facts: Fact[], change: SupplierChange = demoChange): Assessment {
   const affected = facts.filter(f => f.usesMaterial);
   const uncertain = facts.filter(f => f.expected === "uncertain");
   const retest = facts.filter(f => f.expected === "requalification_required");
@@ -297,5 +297,3 @@ export async function assessSupplierChange(scenario: Scenario, options: { reques
     return rulesOnlyRun(scenario, "Policy rules (model unavailable)", error instanceof Error ? error.message.slice(0, 200) : "Model call failed.", startedAt);
   }
 }
-
-export type { StepMeta };

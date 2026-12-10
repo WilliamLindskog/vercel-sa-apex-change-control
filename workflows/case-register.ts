@@ -7,7 +7,7 @@ import type { SupplierChange } from "@/lib/case";
 // second open case for the same raw material.
 
 export type FiledChange = Omit<SupplierChange, "id">;
-export type RegisterCommand =
+type RegisterCommand =
   | { type: "file"; change: FiledChange; requestId: string; takenIds: string[]; openMaterials: string[] }
   | { type: "clear" };
 export type RegisterOutcome = { requestId: string; id?: string; duplicateOf?: string };

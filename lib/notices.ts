@@ -1,4 +1,4 @@
-import { displayDate, type Finding, type SupplierChange } from "./case";
+import { daysBefore, displayDate, type Finding, type SupplierChange } from "./case";
 
 // Customer notices for a change, one per market. The facts (which products, which dates, how much notice)
 // come from the signed impact check, never from the model. The model only writes the wording (lib/notice-drafts.ts),
@@ -17,7 +17,7 @@ export function noticeFacts(change: SupplierChange, findings: Finding[]): Notice
     const of = needing.filter(f => f.market === market);
     if (!of.length) return [];
     const noticeDays = Math.max(...of.map(f => f.noticeDays ?? 0));
-    const tellBy = new Date(Date.parse(`${change.deadline}T12:00:00Z`) - noticeDays * 86_400_000).toISOString().slice(0, 10);
+    const tellBy = daysBefore(change.deadline, noticeDays);
     const products = [...new Set(of.map(f => f.product.replace(/ \(eu\)$/i, "")))];
     return [{ market, products, noticeDays, tellBy, retest: of.some(f => f.disposition === "requalification_required") }];
   });

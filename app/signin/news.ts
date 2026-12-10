@@ -5,7 +5,7 @@ import rotterdamLab from "@/app/ui/images/rotterdam-lab-flasks.jpg";
 import singapore from "@/app/ui/images/singapore-marina-bay.jpg";
 
 // Apex is fictional; so is its news. The CI-17 story matches the demo case (SCC-2026-041).
-export type Article = {
+type Article = {
   slug: string;
   date: string;
   title: string;

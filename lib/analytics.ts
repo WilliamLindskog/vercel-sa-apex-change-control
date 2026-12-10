@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import evalResults from "@/evals/results/latest.json";
 import { boardCards } from "./board";
+import { DAY, daysUntil } from "./case";
 
 // Analytics for supplier changes. The page and the Helper's reports both read analytics(), so they always agree.
 //
@@ -16,7 +17,7 @@ export type ProductLine = (typeof productLines)[number];
 export const periods = { q3: "Q3 2026", q4: "Q4 2026", ytd: "2026 to date" } as const;
 export type Period = keyof typeof periods;
 
-export const assumptions = {
+const assumptions = {
   manualHours: 18,    // exports, look-ups, spreadsheet and email chasing per case
   workspaceHours: 3,  // reading the assessment and signing off
   hourlyRate: 95,     // loaded cost of a specialist hour, USD
@@ -57,7 +58,6 @@ const workspace: Row[] = [
   ["SCC-2026-039", "Pigment PY-83", "Inks", "2026-11-02", "2026-11-04", 2, 0, 1],
 ];
 
-const DAY = 86_400_000;
 const days = (from: string, to: string) => Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / DAY));
 const median = (values: number[]) => {
   if (!values.length) return 0;
@@ -131,11 +131,10 @@ export async function analytics({ period = "ytd", line }: { period?: Period; lin
   await connection(); // "in flight" and days left are about now, so this part is request time
   const [past, cards] = await Promise.all([history(period, line), boardCards()]);
   const open = cards.filter(c => c.stage !== "done" && (!line || c.line === line));
-  const daysLeft = (due: string) => Math.ceil((Date.parse(due) - Date.now()) / DAY);
   return {
     ...past,
     byLine: past.byLine.map(r => ({ ...r, open: open.filter(c => c.line === r.line).length })),
-    inFlight: { count: open.length, dueSoon: open.filter(c => daysLeft(c.due) < 30).length, cases: open.map(c => ({ id: c.id, material: c.material, line: c.line, stage: c.stage, blocked: c.blocked, daysLeft: daysLeft(c.due) })) },
+    inFlight: { count: open.length, dueSoon: open.filter(c => daysUntil(c.due) < 30).length, cases: open.map(c => ({ id: c.id, material: c.material, line: c.line, stage: c.stage, blocked: c.blocked, daysLeft: daysUntil(c.due) })) },
   };
 }
 export type Analytics = Awaited<ReturnType<typeof analytics>>;

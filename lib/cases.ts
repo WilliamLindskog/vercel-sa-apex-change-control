@@ -36,9 +36,3 @@ export const summaryOf = (c: SupplierChange): CaseSummary => ({
 // The demo's starting cases. Cases filed from a supplier's letter come from the register (lib/changes.ts).
 export const cases: CaseSummary[] = supplierChanges.map(summaryOf);
 
-// Who works a case, by product line: its Product Manager, the lab, the plant's QC and Regulatory.
-export const lineTeam: Record<ProductLine, SupplierChange["team"]> = {
-  Coatings: { lead: "peter", lab: "lisa", quality: "quinn", regulatory: "rachel" },
-  Plastics: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
-  Inks: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
-};

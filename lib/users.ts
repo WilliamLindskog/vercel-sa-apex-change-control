@@ -5,7 +5,6 @@ export type ReviewRole = "Technical" | "Quality" | "Regulatory";
 export type Role = "Product Manager" | "Lab Manager" | "Production & Quality Control" | "Regulatory Expert";
 
 export const reviewOrder: ReviewRole[] = ["Technical", "Quality", "Regulatory"];
-export const reviewerRole: Record<ReviewRole, Role> = { Technical: "Lab Manager", Quality: "Production & Quality Control", Regulatory: "Regulatory Expert" };
 
 export type User = {
   id: string;

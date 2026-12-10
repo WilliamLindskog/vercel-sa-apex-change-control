@@ -6,12 +6,12 @@ import { useEffect, useState } from "react";
 import { sendCaseAction } from "@/app/ui/case-action";
 import { CalendarView } from "@/app/ui/calendar";
 import type { BoardCard } from "@/lib/board";
+import { daysUntil } from "@/lib/case";
 import { stages, type Stage } from "@/lib/cases";
 import type { User } from "@/lib/users";
 
 // How many cards a column shows before "Show all": fewer on a phone, and fewer in Done, which is history.
 const LIMIT = { desk: 5, phone: 3, doneDesk: 3, donePhone: 2 };
-const daysUntil = (date: string, now: number) => Math.ceil((new Date(date).getTime() - now) / 86_400_000);
 const dayCount = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 // The next date that matters for an open case, in words: the customer-notice deadline once the impact check

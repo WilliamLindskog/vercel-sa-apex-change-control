@@ -3,17 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { postJson as post } from "./fetch-json";
 import { blocked, changeTypeLabel, changeTypes, sampleLetter, type CaseDraft, type Check, type SapMaterial } from "@/lib/letter";
 
 type Read = { draft: CaseDraft; checks: Check[]; materials: SapMaterial[]; by: "ai" | "manual"; reason?: string };
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-  if (!response) throw new Error("No connection just now. Try again in a moment.");
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? "That didn't work. Try again.");
-  return result as T;
-}
 
 // Two steps on one page: paste the letter; then check the fields beside the letter and create the case.
 export function NewCase() {

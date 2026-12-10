@@ -23,7 +23,7 @@ export const letterSchema = z.object({
   }).describe("For each field, the exact words copied from the letter that say it"),
 });
 export type LetterReading = z.infer<typeof letterSchema>;
-export type QuotedField = keyof LetterReading["quotes"];
+type QuotedField = keyof LetterReading["quotes"];
 
 // The form a person checks and edits before the case is created. material is the SAP material number;
 // deadline the ISO date the change takes effect.
@@ -71,8 +71,8 @@ export function sameSupplier(a: string, b: string) {
   return Boolean(x && y) && (x.includes(y.split(" ")[0]) || y.includes(x.split(" ")[0]));
 }
 
-export const daysFrom = (today: string, date: string) => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
-export const isIsoDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T12:00:00Z`));
+const daysFrom = (today: string, date: string) => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+const isIsoDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T12:00:00Z`));
 
 // Everything a person should know before creating the case, from what SAP and the open cases say.
 export function checksFor(input: {

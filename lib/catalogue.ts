@@ -2,7 +2,7 @@
 // can follow a case. In production this text comes from Apex's product catalogue (or SAP's long texts);
 // here it sits next to the demo data. Keyed by SAP material number and by product family (FG-420, not FG-420-US).
 
-export const materialPlain: Record<string, string> = {
+const materialPlain: Record<string, string> = {
   "MAT-000417": "stops the steel underneath from rusting",
   "MAT-000615": "gives inks their blue colour",
   "MAT-000502": "makes ink stick to plastic film",
@@ -19,7 +19,7 @@ export const materialPlain: Record<string, string> = {
   "MAT-000503": "binds sheetfed ink and makes it dry glossy",
 };
 
-export const productPlain: Record<string, string> = {
+const productPlain: Record<string, string> = {
   "FG-420": "Anti-rust coating for steel bridges and tanks",
   "FG-088": "Additive for rust-proof packaging film",
   "FG-710": "Blue ink for food packaging",
