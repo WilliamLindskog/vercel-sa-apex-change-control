@@ -186,7 +186,7 @@ export function CaseWorkspace({ change, user, directory }: { change: SupplierCha
 
           {/* The demo scenario changed since this result: say so, and that running again uses it. */}
           {run && !assessing && state && state.scenario !== demoScenario && <p className="as-stale">
-            This result is from <strong>{scenarioLabel[state.scenario]}</strong>. Run again to use <strong>{scenarioLabel[demoScenario]}</strong>.
+            This result is from <strong>{scenarioLabel[state.scenario]}</strong>. Run the impact check again to use <strong>{scenarioLabel[demoScenario]}</strong>.
           </p>}
 
           {/* How it was checked: one line, details on demand. */}
