@@ -198,3 +198,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .ev-chip.is-QMS { background: var(--marigold-bg); color: var(--marigold-ink); }
 .ev-chip.is-Regulatory { background: var(--sage-bg); color: var(--sage); }
 .ev-chip.is-SUP { background: var(--sunken); color: var(--ink-2); }
+
+/* Not found and error pages: one calm card with a way out. */
+.status-page { display: grid; place-items: start center; }
+.status-card { display: grid; gap: 12px; max-width: 520px; margin-top: 8vh; padding: 28px 30px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.status-card h1 { font: 500 28px/1.15 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -.02em; }
+.status-card p { color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.status-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.status-card small { color: var(--ink-3); font-size: 12px; }
