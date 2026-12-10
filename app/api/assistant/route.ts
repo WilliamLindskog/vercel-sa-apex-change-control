@@ -4,6 +4,7 @@ import { z } from "zod";
 import { aiAvailable, FALLBACK_MODELS, PRIMARY_MODEL } from "@/lib/assessment";
 import { analytics, periods, productLines } from "@/lib/analytics";
 import { boardCards } from "@/lib/board";
+import { briefingFor } from "@/lib/briefing";
 import { daysUntil, marketLabel, statusLabel } from "@/lib/case";
 import { latestState, openCase } from "@/lib/case-store";
 import { stages } from "@/lib/cases";
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
         "After each statement drawn from a record, cite that record by its ID in square brackets, e.g. [QLF-US-14] or [SUP-02], using only IDs that getCase returned in records or findings. Sign-offs, the plan and history are not records: state them without a citation.",
         "Use its status words (Re-test, Not affected, Can't decide, Qualified). If the records do not answer the question, say so plainly and say who could find out.",
       ].join("\n"),
-      "To prioritise: cases where isYourTurn is true come first, ordered by fewest daysLeft; then blocked cases; then other open cases by fewest daysLeft. Give at most 3 items, one line each: the material in bold, then the action and why.",
+      "To plan the day or prioritise (what to focus on, what needs me), call getMyDay and give its items in order, at most 3, one line each: the material in bold, then the action and why, in its words. If it returns none, say nothing needs them today and offer the board.",
       "To check in with someone, call draftCheckIn with a short, friendly message (2-3 sentences) in the sender's voice. You only draft it; the person sends it. After drafting, reply with one short line at most and do not repeat the message.",
       "For numbers on time saved, cost, notices or problems caught, call getAnalytics. To write a report, call getAnalytics for that period and product line, then call draftReport using only those numbers; never invent figures.",
       [
@@ -123,6 +124,12 @@ export async function POST(request: Request) {
         }))
           // Already in priority order (your turn, then blocked, then the rest; soonest first), so small models don't have to sort.
           .sort((a, b) => Number(b.isYourTurn) - Number(a.isYourTurn) || Number(b.blocked) - Number(a.blocked) || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9)),
+      }),
+      // Mango's briefing for this person: the same list as the badge and the panel, already in priority order.
+      getMyDay: tool({
+        description: "What needs the user today, most urgent first: their next steps, and cases they lead that need a nudge.",
+        inputSchema: z.object({}),
+        execute: async () => briefingFor(user.id, await boardCards()).map(({ material, text, tone }) => ({ material, action: text, urgency: tone })),
       }),
       getCase: tool({
         description: "One case in full: the change, the impact check findings with the records each one cites, open questions, sign-offs, and recent history. Use for any question about a single case.",
