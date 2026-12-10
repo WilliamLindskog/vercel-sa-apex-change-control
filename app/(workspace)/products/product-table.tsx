@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 export type ProductRow = {
@@ -14,12 +14,24 @@ export type ProductRow = {
   cases: { id: string; material: string; title: string; done: boolean; blocked: boolean; stage: string }[];
 };
 
-// The product registry with a search box and an "open changes only" filter. A row with exactly one open
+// The product registry with a search box and an "open changes only" filter. Both live in the address
+// (?q=wax&open=1), so a view can be shared as a link and survives going back. A row with exactly one open
 // case opens that case when clicked; every case is also a link of its own, for the keyboard.
 export function ProductTable({ rows }: { rows: ProductRow[] }) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [openOnly, setOpenOnly] = useState(false);
+  const params = useSearchParams();
+  const path = usePathname();
+  const [query, setQueryState] = useState(params.get("q") ?? "");
+  const [openOnly, setOpenOnlyState] = useState(params.get("open") === "1");
+  const remember = (next: { q: string; open: boolean }) => {
+    const url = new URLSearchParams();
+    if (next.q.trim()) url.set("q", next.q.trim());
+    if (next.open) url.set("open", "1");
+    // The browser's own history, not router.replace: no trip to the server, the data is already here.
+    window.history.replaceState(null, "", url.size ? `${path}?${url}` : path);
+  };
+  const setQuery = (q: string) => { setQueryState(q); remember({ q, open: openOnly }); };
+  const setOpenOnly = (open: boolean) => { setOpenOnlyState(open); remember({ q: query, open }); };
   const q = query.trim().toLowerCase();
   const isOpen = (row: ProductRow) => row.cases.some(c => !c.done);
   const shown = rows.filter(row => (!openOnly || isOpen(row)) && (!q || [row.name, row.family, row.use ?? "", ...row.materials.map(m => m.name), ...row.cases.map(c => c.material)].some(text => text.toLowerCase().includes(q))));
