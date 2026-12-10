@@ -66,7 +66,8 @@ export async function checkConnection(): Promise<ConnectionCheck> {
 }
 
 const title = (text: string) => text.toLowerCase().replace(/(^|[\s(/-])\S/g, s => s.toUpperCase()).replace(/\bCI-17(\w?)\b/gi, m => m.toUpperCase()).replace(/\b(Uv|Hals|Pd|Pb|Py|Ao|Sx|Cr|R-\d+n?)\b/g, m => m.toUpperCase());
-const sapDate = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+// 99991231 is how SAP says "no end date".
+const sapDate = (d: string) => (d === "99991231" ? "not planned" : `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
 export const marketFor = (salesOrg: string) => (salesOrg.startsWith("EU") ? "EU" : "US");
 
 // A session with the systems of record: it remembers every record it read and every call it made,
@@ -112,7 +113,7 @@ export function apexSession(scenario: Scenario) {
       const body = await get("ERP", `/erp/v1/materials/${material}`, erpMaterial);
       if (!body) return null;
       const m = body.d;
-      remember({ id: m.Material, system: "ERP", title: `Material master | ${title(m.MaterialDescription)}`, detail: `Supplied by ${title(m.SupplierName)} (${m.Supplier}). Supply ends ${sapDate(m.SupplyEndDate)}.` });
+      remember({ id: m.Material, system: "ERP", title: `Material master | ${title(m.MaterialDescription)}`, detail: `Supplied by ${title(m.SupplierName)} (${m.Supplier}). Supply end: ${sapDate(m.SupplyEndDate)}.` });
       return { material: m.Material, description: title(m.MaterialDescription), supplier: title(m.SupplierName), supplyEnds: sapDate(m.SupplyEndDate) };
     },
 

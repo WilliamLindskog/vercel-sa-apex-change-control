@@ -1,4 +1,4 @@
-import { displayDate, supplierChanges, type ProductLine } from "./case";
+import { displayDate, supplierChanges, type ProductLine, type SupplierChange } from "./case";
 import { whatMaterialDoes } from "./catalogue";
 
 export type Stage = "new" | "assessing" | "review" | "ready" | "done";
@@ -27,10 +27,18 @@ export type CaseSummary = {
   note?: string;
 };
 
-export const cases: CaseSummary[] = supplierChanges.map(c => ({
+export const summaryOf = (c: SupplierChange): CaseSummary => ({
   id: c.id, title: c.title, supplier: c.supplier, material: c.materialName, does: whatMaterialDoes(c.material), line: c.line,
   opened: displayDate(c.received), due: displayDate(c.deadline), deadline: c.deadline,
   people: [c.team.lead, c.team.lab, c.team.quality, c.team.regulatory],
-}));
+});
 
-export const isCase = (id: string) => cases.some(c => c.id === id);
+// The demo's starting cases. Cases filed from a supplier's letter come from the register (lib/changes.ts).
+export const cases: CaseSummary[] = supplierChanges.map(summaryOf);
+
+// Who works a case, by product line: its Product Manager, the lab, the plant's QC and Regulatory.
+export const lineTeam: Record<ProductLine, SupplierChange["team"]> = {
+  Coatings: { lead: "peter", lab: "lisa", quality: "quinn", regulatory: "rachel" },
+  Plastics: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
+  Inks: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
+};

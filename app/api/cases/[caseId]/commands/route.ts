@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getChange } from "@/lib/case";
 import { assignedActor } from "@/lib/case-rules";
-import { isCase } from "@/lib/cases";
+import { findChange } from "@/lib/changes";
 import { HistoryUnavailableError, restartCase, sendCommand } from "@/lib/case-store";
 import { PLAN_RECIPIENTS } from "@/workflows/supplier-change-case";
 import { isScenario, SCENARIO_COOKIE } from "@/lib/demo-scenario";
@@ -28,12 +27,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in to act on this case." }, { status: 401 });
   const { caseId } = await params;
-  if (!isCase(caseId)) return NextResponse.json({ error: "Case not found." }, { status: 404 });
+  const change = await findChange(caseId);
+  if (!change) return NextResponse.json({ error: "Case not found." }, { status: 404 });
 
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Refresh the case before acting. A sign-off also needs a note of 3 to 600 characters." }, { status: 400 });
   const command = parsed.data;
-  if (user.id !== assignedActor(getChange(caseId).team, command)) {
+  if (user.id !== assignedActor(change.team, command)) {
     return NextResponse.json({ error: "This action belongs to another member of the assigned case team." }, { status: 403 });
   }
   const at = new Date().toISOString();
