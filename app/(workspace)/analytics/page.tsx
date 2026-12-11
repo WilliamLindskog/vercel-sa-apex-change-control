@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { aiActivity } from "@/lib/board";
 import { analytics, periods, productLines, type Period, type ProductLine } from "@/lib/analytics";
 import { requireUser } from "@/lib/session";
+import { FilterLink } from "./filter-link";
 import "./analytics.css";
 
 export const metadata: Metadata = { title: "Analytics" };
@@ -56,11 +57,11 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
       <h1>Analytics</h1>
       <nav className="an-filters" aria-label="Filters">
         <div className="an-seg" role="group" aria-label="Period">
-          {(Object.keys(periods) as Period[]).map(p => <Link key={p} href={href({ period: p })} aria-current={p === period ? "true" : undefined}>{periods[p]}</Link>)}
+          {(Object.keys(periods) as Period[]).map(p => <FilterLink key={p} href={href({ period: p })} current={p === period}>{periods[p]}</FilterLink>)}
         </div>
         <div className="an-seg" role="group" aria-label="Product line">
-          <Link href={href({ line: null })} aria-current={!line ? "true" : undefined}>All lines</Link>
-          {productLines.map(l => <Link key={l} href={href({ line: l })} aria-current={l === line ? "true" : undefined}>{l}</Link>)}
+          <FilterLink href={href({ line: null })} current={!line}>All lines</FilterLink>
+          {productLines.map(l => <FilterLink key={l} href={href({ line: l })} current={l === line}>{l}</FilterLink>)}
         </div>
       </nav>
     </div>
