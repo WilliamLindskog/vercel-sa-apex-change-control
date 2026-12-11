@@ -12,10 +12,12 @@ export const STALLED_DAYS = 5;
 
 const first = (id?: string) => findUser(id ?? "")?.name.split(" ")[0] ?? "someone";
 
-function yourStep(card: BoardCard) {
+function yourStep(card: BoardCard, userId: string) {
   if (card.stage === "new") return "Run the impact check";
   if (card.stage === "ready") return "Everything is signed, so send the plan";
   if (card.blocked) return "A record is missing. Answer the open question";
+  // Sent back: to the lead, the impact check is theirs to redo; to a reviewer, their sign-off.
+  if (card.note === "Sent back") return card.people[0] === userId ? "It was sent back to you. Read the reason and run the impact check again" : "It was sent back to you. Read the reason and sign again";
   return "Your sign-off is next";
 }
 
@@ -41,7 +43,7 @@ export function briefingFor(userId: string, cards: BoardCard[], now = Date.now()
     const why = [notice !== null && notice <= 14 ? noticeText(card.noticeBy!, now) : null, stalled ? `no change for ${idle} days` : null].filter(Boolean).join(", ");
 
     const reason = why ? ` ${why[0].toUpperCase()}${why.slice(1)}.` : "";
-    if (yours) items.push({ caseId: card.id, material: card.material, text: `${yourStep(card)}.${reason}`, tone, rank: notice ?? 999 });
+    if (yours) items.push({ caseId: card.id, material: card.material, text: `${yourStep(card, userId)}.${reason}`, tone, rank: notice ?? 999 });
     // The lead hears about a case waiting on someone else only when it needs a nudge.
     else if (tone !== "info") items.push({ caseId: card.id, material: card.material, text: `Waiting on ${first(card.waitingOn)}.${reason || (card.blocked ? " A record is missing." : "")} A check-in may help.`, tone, rank: notice ?? 999 });
   }

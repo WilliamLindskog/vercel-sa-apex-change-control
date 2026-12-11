@@ -18,6 +18,8 @@ const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sign"), ...snapshot, ...request, role: z.enum(reviewOrder as [ReviewRole, ...ReviewRole[]]), note: z.string().trim().min(3).max(600) }),
   // notices: the customer notices the Product Manager approved, as edited. One per market at most.
   z.object({ type: z.literal("route"), ...snapshot, ...request, notices: z.array(z.object({ market: z.enum(["US", "EU"]), subject: z.string().trim().min(3).max(140), body: z.string().trim().min(20).max(2000) })).max(2).refine(n => new Set(n.map(x => x.market)).size === n.length, "One notice per market").optional() }),
+  // A reviewer returns the case one step, and says why.
+  z.object({ type: z.literal("sendBack"), ...snapshot, ...request, role: z.enum(reviewOrder as [ReviewRole, ...ReviewRole[]]), reason: z.string().trim().min(10).max(600) }),
   z.object({ type: z.literal("scenario"), scenario: z.enum(["normal", "missing-eu-qualification", "qms-outage"]) }),
 ]);
 
@@ -31,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cas
   if (!change) return NextResponse.json({ error: "Case not found." }, { status: 404 });
 
   const parsed = body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Refresh the case before acting. A sign-off also needs a note of 3 to 600 characters." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Refresh the case before acting. A sign-off needs a note of 3 to 600 characters; a send-back needs a reason of 10 to 600." }, { status: 400 });
   const command = parsed.data;
   if (user.id !== assignedActor(change.team, command)) {
     return NextResponse.json({ error: "This action belongs to another member of the assigned case team." }, { status: 403 });
@@ -59,6 +61,8 @@ async function dispatch(caseId: string, command: z.infer<typeof body>, user: { i
       return sendCommand(caseId, { ...command, reviewer: user.name, actor: user.id, at });
     case "route":
       return sendCommand(caseId, { ...command, by: user.name, actor: user.id, to: PLAN_RECIPIENTS, at });
+    case "sendBack":
+      return sendCommand(caseId, { ...command, reviewer: user.name, actor: user.id, at });
     case "scenario":
       return restartCase(caseId, command.scenario, { id: user.id, name: user.name });
   }
