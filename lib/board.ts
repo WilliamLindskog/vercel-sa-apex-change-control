@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
+import { cache } from "react";
 import { latestState, openCase } from "./case-store";
 import { daysBefore, supplierChanges, REPLAYED_MODEL, type CaseState, type SupplierChange } from "./case";
 import { filedChanges } from "./changes";
@@ -38,7 +39,9 @@ async function startingCases(): Promise<CaseSummary[]> {
   return cases;
 }
 
-async function caseIndex(): Promise<{ summary: CaseSummary; change: SupplierChange }[]> {
+// cache(): one page load can ask for the board several times (Analytics asks three). React's per-request
+// cache makes them share one read of each case instead of opening a stream per ask. Nothing is kept between requests.
+const caseIndex = cache(async (): Promise<{ summary: CaseSummary; change: SupplierChange }[]> => {
   const starting = await startingCases();
   await connection(); // the rest is request time, never prerendered
   const filed = await filedChanges();
@@ -46,12 +49,14 @@ async function caseIndex(): Promise<{ summary: CaseSummary; change: SupplierChan
     ...starting.map(summary => ({ summary, change: supplierChanges.find(c => c.id === summary.id)! })),
     ...filed.map(change => ({ summary: summaryOf(change), change })),
   ];
-}
+});
 
 // Each case's live state is never cached. It lives in its workflow, changes on the workflow's own schedule
 // (an assessment finishing, a sign-off), and a sign-off record must never be shown stale.
+const caseState = cache(async (caseId: string) => latestState(await openCase(caseId)));
+
 async function liveCard({ summary, change }: { summary: CaseSummary; change: SupplierChange }): Promise<BoardCard> {
-  const state = await latestState(await openCase(summary.id));
+  const state = await caseState(summary.id);
   const at = stageOf(change, state);
   const days = Math.max(0, ...(state?.assessment?.assessment.findings ?? []).filter(f => f.disposition !== "unaffected").map(f => f.noticeDays ?? 0));
   const noticeBy = days ? daysBefore(summary.deadline, days) : undefined;
@@ -60,16 +65,14 @@ async function liveCard({ summary, change }: { summary: CaseSummary; change: Sup
 }
 
 // Every case as the board shows it. The board, analytics and Helper all read this, so they never disagree.
-export async function boardCards(): Promise<BoardCard[]> {
-  return Promise.all((await caseIndex()).map(liveCard));
-}
+export const boardCards = cache(async (): Promise<BoardCard[]> => Promise.all((await caseIndex()).map(liveCard)));
 
 // How the latest impact check on each case was made: by the AI model, or by the policy rules when the model
 // was skipped or failed (and why). Replayed history from loading a case part-way is not a live check, so it is left out.
 export async function aiActivity() {
   const index = await caseIndex();
   await connection();
-  const states = await Promise.all(index.map(async c => latestState(await openCase(c.summary.id))));
+  const states = await Promise.all(index.map(c => caseState(c.summary.id)));
   const live = states.flatMap(s => (s?.assessment && s.assessment.model !== REPLAYED_MODEL ? [s.assessment] : []));
   const fellBack = live.filter(r => r.mode === "rules-only");
   const reasons = [...new Set(fellBack.map(r => r.fallbackReason ?? "No reason recorded"))];
@@ -81,7 +84,7 @@ export async function aiActivity() {
 export async function systemsActivity() {
   const index = await caseIndex();
   await connection();
-  const states = await Promise.all(index.map(async c => latestState(await openCase(c.summary.id))));
+  const states = await Promise.all(index.map(c => caseState(c.summary.id)));
   const runs = states.flatMap(s => (s?.assessment ? [s.assessment] : []));
   return (["ERP", "QMS", "Regulatory"] as const).map(system => {
     const calls = runs.flatMap(r => r.calls.filter(c => c.system === system).map(c => ({ ...c, at: r.completedAt })));

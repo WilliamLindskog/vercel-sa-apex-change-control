@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getHookByToken, getRun, resumeHook, start } from "workflow/api";
 import { supplierChanges, type SupplierChange } from "./case";
 import { caseRegister, REGISTER_TOKEN, type FiledChange, type RegisterOutcome, type RegisterSnapshot } from "@/workflows/case-register";
@@ -27,9 +28,8 @@ async function snapshot(timeoutMs = 8000): Promise<RegisterSnapshot> {
   return (result.value as RegisterSnapshot | null) ?? { cases: [], outcomes: [] };
 }
 
-export async function filedChanges(): Promise<SupplierChange[]> {
-  return (await snapshot()).cases;
-}
+// Shared within one page load (see caseIndex in lib/board.ts), so the register stream is read once per request.
+export const filedChanges = cache(async (): Promise<SupplierChange[]> => (await snapshot()).cases);
 
 export async function allChanges(): Promise<SupplierChange[]> {
   return [...supplierChanges, ...(await filedChanges())];
