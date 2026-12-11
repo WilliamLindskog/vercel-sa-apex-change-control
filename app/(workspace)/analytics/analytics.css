@@ -7,6 +7,12 @@
 .an-seg a { padding: 5px 12px; border-radius: 999px; color: var(--ink-3); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .an-seg a:hover { color: var(--ink); }
 .an-seg a[aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(74, 50, 38, .15); }
+/* A filter just clicked (filter-link.tsx): it shows as chosen at once, and the numbers dim until the new view
+   arrives. The dimming waits 120 ms, so a quick switch doesn't flicker. */
+.an-seg a:has(.an-pending) { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(74, 50, 38, .15); }
+.an-seg:has(.an-pending) a[aria-current]:not(:has(.an-pending)) { background: none; color: var(--ink-3); box-shadow: none; }
+.an > :not(.an-head) { transition: opacity .15s; }
+.an:has(.an-pending) > :not(.an-head) { opacity: .45; transition-delay: .12s; pointer-events: none; }
 
 /* Headline tiles: one number each, with how it was before. */
 .an-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
