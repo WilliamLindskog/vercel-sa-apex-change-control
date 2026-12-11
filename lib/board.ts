@@ -7,7 +7,8 @@ import { cases, summaryOf, type CaseSummary, type Stage } from "./cases";
 import { reviewOrder, type ReviewRole } from "./users";
 
 // noticeBy: the last day to send customer notices (change date minus the longest notice period that applies).
-export type BoardCard = CaseSummary & { stage: Stage; blocked: boolean; step: number; version?: number; runId?: string; noticeBy?: string; noticeDays?: number; sentAt?: string; becomes?: string };
+// waitingSince: when the case last moved (its latest history entry, Mango's own reminders aside), to spot a stalled case.
+export type BoardCard = CaseSummary & { stage: Stage; blocked: boolean; step: number; version?: number; runId?: string; noticeBy?: string; noticeDays?: number; sentAt?: string; becomes?: string; waitingSince?: string };
 
 // Where a case sits follows its durable workflow, never a stored column. It also says who the case is
 // waiting for, using the case's own team and the same rules as the case page's next-step card.
@@ -55,7 +56,8 @@ async function liveCard({ summary, change }: { summary: CaseSummary; change: Sup
   const at = stageOf(change, state);
   const days = Math.max(0, ...(state?.assessment?.assessment.findings ?? []).filter(f => f.disposition !== "unaffected").map(f => f.noticeDays ?? 0));
   const noticeBy = days ? daysBefore(summary.deadline, days) : undefined;
-  return { ...summary, ...at, becomes: change.becomes, noticeBy, noticeDays: days || undefined, version: state?.version ?? 0, runId: state?.runId ?? "", sentAt: state?.routed?.at };
+  const waitingSince = state?.log.filter(entry => entry.kind !== "mango").at(-1)?.at;
+  return { ...summary, ...at, becomes: change.becomes, noticeBy, noticeDays: days || undefined, version: state?.version ?? 0, runId: state?.runId ?? "", sentAt: state?.routed?.at, waitingSince };
 }
 
 // Every case as the board shows it. The board, analytics and Helper all read this, so they never disagree.

@@ -111,3 +111,15 @@
 .as-slack-help { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; }
 .as-slack-help strong { color: var(--ink); font-size: 13px; }
 .as-slack-help span { color: var(--ink-2); }
+
+/* Mango's briefing: what needs this person today, with a count on the button. */
+.as-count { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--rose); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px var(--ground); }
+.as-brief { display: grid; gap: 6px; text-align: left; }
+.as-brief-title { font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-2); }
+.as-brief ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.as-brief a { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--line); background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--ink); text-decoration: none; font-size: 13px; }
+.as-brief a:hover, .as-brief a:focus-visible { box-shadow: 0 0 0 1px var(--ink-2); }
+.as-brief li.is-urgent a { border-left-color: var(--rose); }
+.as-brief li.is-soon a { border-left-color: var(--marigold); }
+.as-brief a span { color: var(--ink-2); }
+.as-brief-more, .as-brief-none { font-size: 12.5px; color: var(--ink-2); }

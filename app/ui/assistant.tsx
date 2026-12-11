@@ -28,6 +28,31 @@ const starters = (user: User): Suggestion[] => [
   "Draft a Q4 report for Coatings",
 ].map(text => ({ label: text.startsWith("Which cases") ? "What's holding things up?" : text, prompt: text }));
 
+type BriefingItem = { caseId: string; material: string; text: string; tone: "urgent" | "soon" | "info" };
+
+// Mango's briefing: what needs this person today (app/api/briefing). Fetched when the page loads and each time Mango
+// opens, so the badge is current without polling. Nothing to show means nothing needs them.
+function useBriefing(open: boolean) {
+  const [items, setItems] = useState<BriefingItem[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/briefing").then(r => (r.ok ? r.json() : null)).then(data => { if (live && data) setItems(data.items); }).catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+  return items;
+}
+
+function Briefing({ items }: { items: BriefingItem[] }) {
+  if (!items.length) return <p className="as-brief-none">Nothing needs you today.</p>;
+  return <div className="as-brief">
+    <span className="as-brief-title">Needs you today</span>
+    <ul>{items.slice(0, 5).map(item => <li key={item.caseId} className={`is-${item.tone}`}>
+      <Link href={`/cases/${item.caseId}`}><strong>{item.material}</strong><span>{item.text}</span></Link>
+    </li>)}</ul>
+    {items.length > 5 && <span className="as-brief-more">and {items.length - 5} more on the board</span>}
+  </div>;
+}
+
 type CaseRecord = { id: string; system: string; title: string; detail: string };
 // One or more record IDs in square brackets, e.g. [FG-420-EU] or [QMS-07, REG-EU-07].
 const CITED = /(\[[A-Z][A-Z0-9]*-[A-Z0-9-]+(?:,\s*[A-Z][A-Z0-9]*-[A-Z0-9-]+)*\])/;
@@ -114,6 +139,8 @@ export function Assistant({ user }: { user: User }) {
   const [input, setInput] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  const briefing = useBriefing(open);
+  const pressing = briefing?.filter(item => item.tone !== "info").length ?? 0;
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages, status]);
 
@@ -135,10 +162,11 @@ export function Assistant({ user }: { user: User }) {
   }
 
   // A chat window that opens above the page from a round button in the lower right. The chat stays in memory when closed.
-  const launcher = <button className={`as-launcher ${open ? "is-open" : ""}`} onClick={onToggle} aria-label={open ? "Close Mango" : "Open Mango"} aria-expanded={open} aria-controls="helper-window">
-    {!open && <span className="as-hello" aria-hidden="true">Ask Mango</span>}
+  const launcher = <button className={`as-launcher ${open ? "is-open" : ""}`} onClick={onToggle} aria-label={open ? "Close Mango" : pressing ? `Open Mango: ${pressing} ${pressing === 1 ? "thing needs" : "things need"} you today` : "Open Mango"} aria-expanded={open} aria-controls="helper-window">
+    {!open && <span className="as-hello" aria-hidden="true">{pressing ? `${pressing} ${pressing === 1 ? "thing needs" : "things need"} you` : "Ask Mango"}</span>}
     <HelperBuddy thinking={busy} />
-    {!open && messages.length > 0 && <i className="as-dot" aria-hidden="true" />}
+    {!open && pressing > 0 && <b className="as-count" aria-hidden="true">{pressing}</b>}
+    {!open && !pressing && messages.length > 0 && <i className="as-dot" aria-hidden="true" />}
   </button>;
   if (!open) return launcher;
 
@@ -158,6 +186,7 @@ export function Assistant({ user }: { user: User }) {
       {messages.length === 0 && <div className="as-empty">
         <HelperAvatar size={60} />
         <p>Hi {user.name.split(" ")[0]}. I can sort your day, draft a check-in or write a report.</p>
+        {briefing && <Briefing items={briefing} />}
         <div className="as-starters">{suggestions.map(s => <button key={s.label} onClick={() => send(s.prompt)}>{s.label}</button>)}</div>
       </div>}
 
@@ -165,6 +194,7 @@ export function Assistant({ user }: { user: User }) {
         {message.parts.map((part, i) => {
           if (part.type === "text") return message.role === "user" ? <p key={i}>{part.text}</p> : <Formatted key={i} text={part.text} records={records} />;
           if (part.type === "tool-getBoard" || part.type === "tool-getHoldUps") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked the board" : "Checking the board…"}</span>;
+          if (part.type === "tool-getMyDay") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked your day" : "Checking your day…"}</span>;
           if (part.type === "tool-getCase") return <span key={i} className="as-tool">{part.state === "output-available" ? "Read the case records" : "Reading the case records…"}</span>;
           if (part.type === "tool-getAnalytics") return <span key={i} className="as-tool">{part.state === "output-available" ? "Checked analytics" : "Checking analytics…"}</span>;
           if (part.type === "tool-draftReport") return part.state === "output-available" ? <ReportCard key={i} report={part.output as Report} /> : <span key={i} className="as-tool">Drafting a report…</span>;

@@ -44,6 +44,9 @@ export const lineTeam: Record<ProductLine, SupplierChange["team"]> = {
 };
 
 // The demo's starting cases. Each case's team follows from its product line.
+// Demo dates (moved 10 Dec 2026): open cases leave the supplier's notice window open, so only what is meant
+// to be urgent looks urgent (Wax W-210: customer notice due 20 Dec). Keep them in step with the SAP supply-end
+// dates in apex-systems/lib/data.js, which the impact check cites.
 export const supplierChanges: SupplierChange[] = ([
   {
     id: "SCC-2026-029", title: "Antioxidant AO-12 packaging change", supplier: "Corvane Industrial", material: "MAT-000112", materialName: "Antioxidant AO-12", becomes: "500 kg octabins",
@@ -63,10 +66,10 @@ export const supplierChanges: SupplierChange[] = ([
   },
   {
     id: "SCC-2026-038", title: "Silica SX-9 packaging change", supplier: "Corvane Industrial", material: "MAT-000309", materialName: "Silica SX-9", becomes: "15 kg valve bags",
-    changeType: "PACKAGING", line: "Coatings", received: "2026-10-21", deadline: "2026-12-05",
+    changeType: "PACKAGING", line: "Coatings", received: "2026-10-21", deadline: "2027-01-29",
     change: "SX-9 moves from 10 kg to 15 kg valve bags.", materialImpact: "Same grade and plant. Only the pack changes.",
     candidates: ["FG-450-US", "FG-450-EU"],
-    documents: docs("10 kg bags end 5 Dec 2026.", "Product unchanged; pallet pattern changes.", "21 Oct 2026"),
+    documents: docs("10 kg bags end 29 Jan 2027.", "Product unchanged; pallet pattern changes.", "21 Oct 2026"),
     start: { stage: "ready" },
   },
   {
@@ -79,19 +82,19 @@ export const supplierChanges: SupplierChange[] = ([
   },
   {
     id: "SCC-2026-040", title: "Wax W-210 plant relocation", supplier: "Nordhavn Waxes", material: "MAT-000210", materialName: "Wax W-210", becomes: "Esbjerg plant",
-    changeType: "SITE", line: "Coatings", received: "2026-11-03", deadline: "2026-12-31",
+    changeType: "SITE", line: "Coatings", received: "2026-11-03", deadline: "2027-04-19",
     change: "W-210 production moves from Aarhus to Esbjerg.", materialImpact: "Same recipe; new prilling tower.",
     candidates: ["FG-440-US", "FG-440-EU"],
-    documents: docs("Aarhus output ends 31 Dec 2026.", "Particle size distribution may shift slightly; drop-point unchanged.", "3 Nov 2026"),
+    documents: docs("Aarhus output ends 19 Apr 2027.", "Particle size distribution may shift slightly; drop-point unchanged.", "3 Nov 2026"),
     start: { stage: "review", signed: 1 },
   },
   {
     id: "SCC-2026-041", title: "Corrosion inhibitor CI-17 replacement proposed", supplier: "Meridian Specialty Materials", material: "MAT-000417", materialName: "Corrosion inhibitor CI-17", becomes: "CI-17R",
-    changeType: "FORMULATION", line: "Coatings", received: "2026-11-12", deadline: "2027-02-28",
+    changeType: "FORMULATION", line: "Coatings", received: "2026-11-12", deadline: "2027-04-30",
     change: "Supplier will discontinue corrosion inhibitor CI-17 and proposes CI-17R as the replacement.",
     materialImpact: "Replacement formulation has a revised stabilizer package. No performance equivalency claim has been accepted by Apex.",
     candidates: ["FG-420-US", "FG-420-EU", "FG-088-US"],
-    documents: docs("CI-17 production ends 28 Feb 2027; CI-17R is the proposed replacement.", "CI-17R contains a revised stabilizer package; equivalency is not certified.", "12 Nov 2026"),
+    documents: docs("CI-17 production ends 30 Apr 2027; CI-17R is the proposed replacement.", "CI-17R contains a revised stabilizer package; equivalency is not certified.", "12 Nov 2026"),
     start: { stage: "new" },
   },
   {
@@ -104,26 +107,26 @@ export const supplierChanges: SupplierChange[] = ([
   },
   {
     id: "SCC-2026-043", title: "Slip agent E-8 site transfer", supplier: "Halvorsen Chemie", material: "MAT-000508", materialName: "Slip agent E-8", becomes: "Gdańsk plant",
-    changeType: "SITE", line: "Plastics", received: "2026-11-10", deadline: "2027-02-15",
+    changeType: "SITE", line: "Plastics", received: "2026-11-10", deadline: "2027-05-14",
     change: "E-8 production moves from Hamburg to Gdańsk.", materialImpact: "Same recipe; different fatty-acid source.",
     candidates: ["FG-160-US", "FG-160-EU"],
-    documents: docs("Hamburg output ends 15 Feb 2027.", "Fatty-acid source changes; purity specification unchanged.", "10 Nov 2026"),
+    documents: docs("Hamburg output ends 14 May 2027.", "Fatty-acid source changes; purity specification unchanged.", "10 Nov 2026"),
     start: { stage: "review" },
   },
   {
     id: "SCC-2026-044", title: "Pigment PB-15:3 grade change", supplier: "Sunfield Colours", material: "MAT-000615", materialName: "Pigment PB-15:3", becomes: "PB-15:3B",
-    changeType: "FORMULATION", line: "Inks", received: "2026-11-13", deadline: "2027-01-15",
+    changeType: "FORMULATION", line: "Inks", received: "2026-11-13", deadline: "2027-04-15",
     change: "Sunfield moves PB-15:3 to a beta crystal form, PB-15:3B.", materialImpact: "Shade shifts greener; food-contact status to be confirmed.",
     candidates: ["FG-710-US", "FG-710-EU", "FG-725-US"],
-    documents: docs("PB-15:3 alpha form ends 15 Jan 2027.", "Beta form; shade greener; migration data pending.", "13 Nov 2026"),
+    documents: docs("PB-15:3 alpha form ends 15 Apr 2027.", "Beta form; shade greener; migration data pending.", "13 Nov 2026"),
     start: { stage: "new" },
   },
   {
     id: "SCC-2026-045", title: "Resin R-50 grade change", supplier: "Meridian Specialty Materials", material: "MAT-000502", materialName: "Resin R-50", becomes: "R-50N",
-    changeType: "FORMULATION", line: "Inks", received: "2026-11-13", deadline: "2027-01-31",
+    changeType: "FORMULATION", line: "Inks", received: "2026-11-13", deadline: "2027-05-28",
     change: "Meridian replaces R-50 with the bio-based grade R-50N.", materialImpact: "Softening point 4 °C lower; adhesion data from the supplier only.",
     candidates: ["FG-710-US", "FG-710-EU", "FG-730-US"],
-    documents: docs("R-50 ends 31 Jan 2027; R-50N replaces it.", "R-50N is 40% bio-based; softening point 4 °C lower.", "13 Nov 2026"),
+    documents: docs("R-50 ends 28 May 2027; R-50N replaces it.", "R-50N is 40% bio-based; softening point 4 °C lower.", "13 Nov 2026"),
     start: { stage: "new" },
   },
   {
@@ -250,7 +253,9 @@ export type Outcome = { requestId: string; action: "assess" | "sign" | "route" |
 
 // One line of case history. by is the user ID of whoever acted (names can change; IDs don't);
 // it is missing for system events such as "Case opened" or a demo reset.
-export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" | "returned" };
+// kind "mango": a reminder from the deadline watch (lib/deadline-watch.ts); key says which one, so it is never repeated.
+// kind "returned": a reviewer sent the case back, with their reason.
+export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" | "mango" | "returned"; key?: string };
 
 // A product without its family suffix, e.g. "Aeroshield 420".
 export const shortName = (product: string) => product.replace(/ \(eu\)$/i, "").replace(/ (Protective Coating|Plastic Additive)$/i, "");

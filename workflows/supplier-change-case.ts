@@ -1,10 +1,11 @@
-import { createHook, getWorkflowMetadata, getWritable } from "workflow";
+import { createHook, getWorkflowMetadata, getWritable, sleep } from "workflow";
 import { ApexConnectionError, type Scenario } from "@/lib/apex-systems";
 import { scenarioLabel } from "@/lib/demo-scenario";
 import { defaultNote, getChange, type CaseState, type LogEntry, type SendBack, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
 import type { Carried } from "@/lib/case-history";
 import { invalidateAssessment, recordAcceptance, recordRejection, rejectionFor, sendBackTarget } from "@/lib/case-rules";
+import { deadlineWatch, type Reminder } from "@/lib/deadline-watch";
 import { durableAssessment } from "./assessment";
 
 // One durable workflow run is one supplier-change case. It holds the case until people act on it:
@@ -71,9 +72,25 @@ export async function supplierChangeCase(input: { caseId: string; scenario: Scen
     await publish(state);
   }
 
-  for await (const command of commands) {
-    if (command.type === "close") break;
-    state = await apply(state, command, change);
+  // Wait for people, and for Mango's deadline watch: the run sleeps until the next customer-notice reminder
+  // (lib/deadline-watch.ts) and wakes on its own, or on the next command, whichever comes first. A sleep costs nothing.
+  const inbox = commands[Symbol.asyncIterator]();
+  let next = inbox.next();
+  let timer = null as { at: string; fired: Promise<"timer"> } | null;
+  while (true) {
+    const watch = deadlineWatch(state, change, Date.now());
+    if (watch.due) {
+      state = await remind(state, watch.due);
+      continue;
+    }
+    // One durable sleep per reminder time: a new one only when the time to wake changes.
+    if (watch.next && timer?.at !== watch.next.at) timer = { at: watch.next.at, fired: sleep(new Date(watch.next.at)).then(() => "timer" as const) };
+    if (!watch.next) timer = null;
+    const woke = timer ? await Promise.race([next, timer.fired]) : await next;
+    if (woke === "timer") { timer = null; continue; }
+    if (woke.done || woke.value.type === "close") break;
+    next = inbox.next();
+    state = await apply(state, woke.value, change);
   }
 
   return state;
@@ -163,6 +180,15 @@ async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type
   return state;
 }
 
+// A reminder from the deadline watch goes into the case history, where the board, the briefing and the case page
+// all see it, and into the logs. It changes nothing else: Mango reminds, people decide.
+async function remind(state: CaseState, reminder: Reminder): Promise<CaseState> {
+  state = { ...state, version: state.version + 1, log: [...state.log, { at: new Date().toISOString(), text: reminder.text, kind: "mango", key: reminder.key }] };
+  await logReminder(state.caseId, reminder);
+  await publish(state);
+  return state;
+}
+
 // ISO time a number of days after a date, at a given hour (UTC). Deterministic, so replays match.
 function at(isoDate: string, days: number, hour: number) {
   const d = new Date(`${isoDate}T00:00:00Z`);
@@ -218,4 +244,9 @@ async function recordAudit(caseId: string, entry: Record<string, unknown>) {
   // Stand-in for Apex's audit store. In production this posts to the QMS change record over Secure Compute;
   // the step's retries make that write at-least-once, so the receiver should de-duplicate on caseId + event + at.
   console.info("apex_case_audit", JSON.stringify({ caseId, ...entry }));
+}
+
+async function logReminder(caseId: string, reminder: Reminder) {
+  "use step";
+  console.info("apex_mango_reminder", JSON.stringify({ caseId, key: reminder.key, due: reminder.at }));
 }

@@ -197,6 +197,7 @@ button.as-row:hover { background: var(--ground); }
 .cw-history li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; font-size: 13.5px; line-height: 1.45; }
 .cw-history time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cw-history li.is-reset { margin-block: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--marigold) 14%, var(--surface)); font-weight: 600; }
+.cw-history li.is-mango { margin-block: 4px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--marigold); background: var(--surface-2, var(--surface)); }
 @media (max-width: 680px) { .cw-history li { grid-template-columns: 1fr; gap: 0; } }
 .cw-history summary { list-style: none; }
 .cw-history summary::-webkit-details-marker { display: none; }
