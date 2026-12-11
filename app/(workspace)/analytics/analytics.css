@@ -1,9 +1,9 @@
 /* Analytics: headline numbers, then what is open and due, then history. Same warm palette as the board. */
 .an { display: grid; gap: 14px; max-width: 1240px; }
-.an-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.an-head { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .an-head h1 { font: 500 30px/1.15 var(--serif); font-variation-settings: "SOFT" 100, "opsz" 72; letter-spacing: -.02em; }
-.an-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.an-seg { display: flex; padding: 3px; border-radius: 999px; background: var(--sunken); }
+.an-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.an-seg { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; border-radius: 999px; background: var(--sunken); }
 .an-seg a { padding: 5px 12px; border-radius: 999px; color: var(--ink-3); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .an-seg a:hover { color: var(--ink); }
 .an-seg a[aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(74, 50, 38, .15); }
@@ -94,3 +94,19 @@
   .an-deadlines .an-notice { grid-column: 1 / -1; }
   .an-months { gap: 3px; }
 }
+
+/* Days-to-decision trend: grid, line and dots share one box; month labels use the bar chart's columns. */
+.an-trend-plot { position: relative; height: 170px; margin: 8px 0 0 28px; }
+.an-trend-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.an-trend-plot polyline { fill: none; stroke: var(--marigold-deep); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.an-trend-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.an-trend-grid small { position: absolute; right: calc(100% + 8px); top: -8px; color: var(--ink-3); font-size: 11.5px; }
+.an-trend-mark { position: absolute; top: -6px; bottom: 0; border-left: 1px dashed var(--line-strong); }
+.an-trend-note { position: absolute; top: 0; right: 0; padding-left: 8px; color: var(--ink-3); font-size: 11.5px; line-height: 1.3; }
+.an-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--marigold-deep); box-shadow: 0 0 0 2px var(--surface); }
+.an-dot::after { content: ""; position: absolute; inset: -9px; }
+.an-dot:hover { transform: scale(1.3); }
+.an-dot.is-out { opacity: .35; }
+.an-dot b { position: absolute; bottom: 12px; left: 50%; color: var(--ink-2); font-size: 11.5px; white-space: nowrap; transform: translateX(-50%); }
+.an-dot.is-end b { left: auto; right: -4px; transform: none; }
+.an-trend-x { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); margin: 8px 0 0 28px; color: var(--ink-3); font-size: 12px; text-align: center; }

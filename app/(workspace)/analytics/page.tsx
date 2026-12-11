@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { aiActivity } from "@/lib/board";
-import { analytics, periods, productLines, type Period, type ProductLine } from "@/lib/analytics";
+import { analytics, periods, productLines, workspaceSince, type Period, type ProductLine } from "@/lib/analytics";
 import { requireUser } from "@/lib/session";
 import { FilterLink } from "./filter-link";
 import "./analytics.css";
@@ -110,6 +110,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
       </ul>
     </section>
 
+    <Trend months={months} />
+
     <section className="an-card" aria-labelledby="decided">
       <header><h2 id="decided">Plans agreed per month</h2><strong className="an-total" title={`In ${periods[period]}`}>{months.reduce((n, m) => n + (m.inPeriod ? m.cases : 0), 0)}</strong></header>
       <div className="an-months" role="img" aria-label={`Plans agreed each month: ${months.map(m => `${m.label} ${m.cases}`).join(", ")}`}>
@@ -137,6 +139,52 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ period?: st
 }
 
 const stageLabel = { new: "New", review: "In review", ready: "To send" } as const;
+
+// Median days from the supplier's notice to an agreed plan, month by month: one line, broken where a month had
+// no decisions, with a marker where the workspace came into use. Same columns as the monthly bars below.
+// The line is SVG stretched to the box (non-scaling stroke); dots and labels are HTML, so they stay round and crisp.
+function Trend({ months }: { months: { month: string; label: string; cases: number; days: number | null; mode: string | null; inPeriod: boolean }[] }) {
+  const values = months.flatMap(m => (m.days === null ? [] : [m.days]));
+  if (values.length < 2) return null;
+  const top = Math.max(5, Math.ceil(Math.max(...values) / 5) * 5);
+  const ticks = [0, top / 2, top];
+  const x = (i: number) => ((i + 0.5) / months.length) * 100;
+  const y = (d: number) => 100 - (d / top) * 100;
+  const segments: number[][] = [];
+  months.forEach((m, i) => {
+    if (m.days === null) return;
+    const last = segments.at(-1);
+    if (last && last.at(-1) === i - 1) last.push(i); else segments.push([i]);
+  });
+  const firstWorkspace = months.findIndex(m => m.month >= workspaceSince);
+  const before = months.filter(m => m.mode === "manual" && m.days !== null);
+  const latest = [...months].reverse().find(m => m.days !== null)!;
+  const labelled = new Set([before.at(-1)?.month, latest.month]);
+  const say = (m: (typeof months)[number]) => `${m.label}: ${m.days === null ? "no decisions" : `${daysText(m.days)} (${m.cases} ${m.cases === 1 ? "case" : "cases"})`}`;
+  return <section className="an-card" aria-labelledby="trend">
+    <header>
+      <h2 id="trend">Days to a decision, month by month</h2>
+      <span className="an-legend">median per month</span>
+    </header>
+    <div className="an-trend" role="img" aria-label={`Median days to a decision each month: ${months.map(say).join("; ")}`}>
+      <div className="an-trend-plot">
+        {ticks.map(t => <div key={t} className="an-trend-grid" style={{ top: `${y(t)}%` }}><small>{t}</small></div>)}
+        {firstWorkspace > 0 && <>
+          <div className="an-trend-mark" style={{ left: `${(firstWorkspace / months.length) * 100}%` }} />
+          <small className="an-trend-note" style={{ left: `${(firstWorkspace / months.length) * 100}%` }}>Workspace in use</small>
+        </>}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {segments.map(seg => <polyline key={seg[0]} points={seg.map(i => `${x(i)},${y(months[i].days!)}`).join(" ")} vectorEffect="non-scaling-stroke" />)}
+        </svg>
+        {months.map((m, i) => m.days === null ? null : <span key={m.month} className={`an-dot${m.inPeriod ? "" : " is-out"}${i >= months.length - 2 ? " is-end" : ""}`} style={{ left: `${x(i)}%`, top: `${y(m.days)}%` }} title={say(m)}>
+          {labelled.has(m.month) && <b>{daysText(m.days)}</b>}
+        </span>)}
+      </div>
+      <div className="an-trend-x" aria-hidden="true">{months.map(m => <small key={m.month}>{m.label}</small>)}</div>
+    </div>
+    <p className="an-foot">From the supplier&apos;s notice to an agreed plan. January to July were handled by email and spreadsheets; sample history in this demo.</p>
+  </section>;
+}
 
 // The customer-notice date: the last day to tell customers, from the longest notice period that applies.
 // Before the impact check it is not known yet; after it, a case with no affected customers needs none.
