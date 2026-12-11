@@ -67,6 +67,7 @@ button:disabled { cursor: not-allowed; }
 .tone-peter { background-color: #ecd8e5; background-image: url(/people/peter.jpg); background-position: 50% 26%; }
 .tone-paula { background-color: #e4d4f0; background-image: url(/people/paula.jpg); background-position: 50% 22%; }
 .tone-quentin { background-color: #cfe3e6; background-image: url(/people/quentin.jpg); background-position: 50% 18%; }
+.tone-priya { background-color: #d6e4f5; }
 .tone-rachel { background-color: #f6d2c4; background-image: url(/people/rachel.jpg); background-position: 50% 30%; }
 .tone-supplier { background: #f1e7da; color: var(--ink-2); }
 

@@ -65,7 +65,7 @@ export async function checkConnection(): Promise<ConnectionCheck> {
   return { ok: true, ms: Math.round(performance.now() - started) };
 }
 
-const title = (text: string) => text.toLowerCase().replace(/(^|[\s(/-])\S/g, s => s.toUpperCase()).replace(/\bCI-17(\w?)\b/gi, m => m.toUpperCase()).replace(/\b(Uv|Hals|Pd|Pb|Py|Ao|Sx|Cr|R-\d+n?)\b/g, m => m.toUpperCase());
+const title = (text: string) => text.toLowerCase().replace(/(^|[\s(/-])\S/g, s => s.toUpperCase()).replace(/\bCI-17(\w?)\b/gi, m => m.toUpperCase()).replace(/\b(Uv|Hals|Pd|Pb|Py|Ao|Sx|Cr|Eva|Ev|Ae|Sp|Fs|Pu|R-\d+n?)\b/g, m => m.toUpperCase());
 // 99991231 is how SAP says "no end date".
 const sapDate = (d: string) => (d === "99991231" ? "not planned" : `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
 const marketFor = (salesOrg: string) => (salesOrg.startsWith("EU") ? "EU" : "US");

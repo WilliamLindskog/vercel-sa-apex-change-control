@@ -20,8 +20,9 @@ export type User = {
 export const users: User[] = [
   { id: "peter", name: "Peter Hansen", email: "peter.hansen@apex.internal", role: "Product Manager", title: "Product Manager, Coatings", site: "Cleveland, OH", initials: "PH" },
   { id: "paula", name: "Paula Romero", email: "paula.romero@apex.internal", role: "Product Manager", title: "Product Manager, Plastics & Inks", site: "Rotterdam, NL", initials: "PR" },
+  { id: "priya", name: "Priya Shah", email: "priya.shah@apex.internal", role: "Product Manager", title: "Product Manager, Adhesives & Sealants", site: "Charlotte, NC", initials: "PS" },
   { id: "lisa", name: "Lisa Chen", email: "lisa.chen@apex.internal", role: "Lab Manager", title: "Lab Manager, Applications Lab", site: "Cleveland, OH", initials: "LC" },
-  { id: "quinn", name: "Quinn Patel", email: "quinn.patel@apex.internal", role: "Production & Quality Control", title: "Production & QC, Coatings plant", site: "Cleveland, OH", initials: "QP" },
+  { id: "quinn", name: "Quinn Patel", email: "quinn.patel@apex.internal", role: "Production & Quality Control", title: "Production & QC, Coatings, Adhesives & Sealants", site: "Cleveland, OH", initials: "QP" },
   { id: "quentin", name: "Quentin Lee", email: "quentin.lee@apex.internal", role: "Production & Quality Control", title: "Production & QC, Plastics & Inks plant", site: "Akron, OH", initials: "QL" },
   { id: "rachel", name: "Rachel Moreau", email: "rachel.moreau@apex.internal", role: "Regulatory Expert", title: "Regulatory Expert, US & EU", site: "Rotterdam, NL", initials: "RM" },
 ];

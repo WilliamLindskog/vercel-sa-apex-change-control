@@ -19,14 +19,20 @@ const materials = [
   ["MAT-000683", "PIGMENT PY-83 DIARYLIDE YELLOW", "V-31877", "SUNFIELD COLOURS", "20261215"],
   ["MAT-000404", "DISPERSANT PD-4 POLYMERIC", "V-18402", "HALVORSEN CHEMIE", "20261021"],
   ["MAT-000112", "ANTIOXIDANT AO-12 PHENOLIC", "V-22604", "CORVANE INDUSTRIAL", "20260930"],
+  ["MAT-000521", "EVA COPOLYMER EV-28", "V-25518", "BALTIC POLYMERS", "20270531"],
+  ["MAT-000631", "SILICONE POLYMER SP-80", "V-36021", "KESTREL SILICONES", "20270630"],
   // No change case yet. 99991231 is SAP's "no end date".
   ["MAT-000102", "TITANIUM DIOXIDE R-9 RUTILE", "V-33410", "ARCADIA PIGMENTS", "99991231"],
   ["MAT-000233", "CARRIER RESIN CR-5", "V-25518", "BALTIC POLYMERS", "99991231"],
   ["MAT-000503", "RESIN R-52 ROSIN ESTER", "V-20931", "MERIDIAN SPECIALTY MATERIALS", "99991231"],
+  ["MAT-000544", "ACRYLIC EMULSION AE-44", "V-20931", "MERIDIAN SPECIALTY MATERIALS", "99991231"],
+  ["MAT-000632", "FUMED SILICA FS-2", "V-22604", "CORVANE INDUSTRIAL", "99991231"],
+  ["MAT-000641", "PU PREPOLYMER PU-12", "V-25518", "BALTIC POLYMERS", "99991231"],
 ];
 
-// SAP product hierarchy (top level) by product family: 4xx coatings, 7xx inks, the rest plastics additives.
-const hierarchy = id => (/^FG-4/.test(id) ? "COATINGS" : /^FG-7/.test(id) ? "INKS" : "PLASTICS");
+// SAP product hierarchy (top level) by product family: 4xx coatings, 5xx adhesives, 6xx sealants, 7xx inks,
+// the rest plastics additives.
+const hierarchy = id => (/^FG-4/.test(id) ? "COATINGS" : /^FG-5/.test(id) ? "ADHESIVES" : /^FG-6/.test(id) ? "SEALANTS" : /^FG-7/.test(id) ? "INKS" : "PLASTICS");
 
 // [finished good, description, plant, sales org, components (material: description)]
 const goods = [
@@ -53,6 +59,12 @@ const goods = [
   ["FG-430-US", "DURACOAT 430 INDUSTRIAL ENAMEL", "US10", "US01", { "MAT-000404": "DISPERSANT PD-4 POLYMERIC", "MAT-000102": "TITANIUM DIOXIDE R-9" }],
   ["FG-430-EU", "DURACOAT 430 INDUSTRIAL ENAMEL (EU)", "NL20", "EU01", { "MAT-000404": "DISPERSANT PD-4 POLYMERIC", "MAT-000102": "TITANIUM DIOXIDE R-9" }],
   ["FG-190-US", "THERMAX 190 STABILISER BLEND", "US20", "US01", { "MAT-000112": "ANTIOXIDANT AO-12 PHENOLIC" }],
+  ["FG-510-US", "TACKMELT 510 HOT-MELT ADHESIVE", "US50", "US01", { "MAT-000521": "EVA COPOLYMER EV-28", "MAT-000503": "RESIN R-52 ROSIN ESTER" }],
+  ["FG-510-EU", "TACKMELT 510 HOT-MELT ADHESIVE (EU)", "SE60", "EU01", { "MAT-000521": "EVA COPOLYMER EV-28", "MAT-000503": "RESIN R-52 ROSIN ESTER" }],
+  ["FG-540-US", "AQUABOND 540 LABEL ADHESIVE", "US50", "US01", { "MAT-000544": "ACRYLIC EMULSION AE-44" }],
+  ["FG-610-US", "FLEXSEAL 610 SILICONE SEALANT", "US50", "US01", { "MAT-000631": "SILICONE POLYMER SP-80", "MAT-000632": "FUMED SILICA FS-2" }],
+  ["FG-610-EU", "FLEXSEAL 610 SILICONE SEALANT (EU)", "SE60", "EU01", { "MAT-000631": "SILICONE POLYMER SP-80", "MAT-000632": "FUMED SILICA FS-2" }],
+  ["FG-620-US", "ROOFGUARD 620 POLYURETHANE SEALANT", "US50", "US01", { "MAT-000641": "PU PREPOLYMER PU-12", "MAT-000102": "TITANIUM DIOXIDE R-9" }],
 ];
 
 // Recipe share per finished good and material, for the where-used list.
@@ -70,7 +82,12 @@ const recipes = [
   ["MAT-000112", "FG-190-US", "RCP-190-01", "40.0"], ["MAT-000112", "FG-170-US", "RCP-170-01", "2.0"], ["MAT-000112", "FG-170-EU", "RCP-170-02", "2.0"],
   ["MAT-000102", "FG-420-US", "RCP-420-01", "22.0"], ["MAT-000102", "FG-420-EU", "RCP-420-02", "22.0"], ["MAT-000102", "FG-430-US", "RCP-430-01", "24.0"], ["MAT-000102", "FG-430-EU", "RCP-430-02", "24.0"],
   ["MAT-000233", "FG-088-US", "RCP-088-01", "70.0"], ["MAT-000233", "FG-150-US", "RCP-150-01", "38.0"], ["MAT-000233", "FG-150-EU", "RCP-150-02", "38.0"],
-  ["MAT-000503", "FG-725-US", "RCP-725-01", "26.0"],
+  ["MAT-000503", "FG-725-US", "RCP-725-01", "26.0"], ["MAT-000503", "FG-510-US", "RCP-510-01", "35.0"], ["MAT-000503", "FG-510-EU", "RCP-510-02", "35.0"],
+  ["MAT-000521", "FG-510-US", "RCP-510-01", "40.0"], ["MAT-000521", "FG-510-EU", "RCP-510-02", "40.0"],
+  ["MAT-000544", "FG-540-US", "RCP-540-01", "55.0"],
+  ["MAT-000631", "FG-610-US", "RCP-610-01", "62.0"], ["MAT-000631", "FG-610-EU", "RCP-610-02", "62.0"],
+  ["MAT-000632", "FG-610-US", "RCP-610-01", "9.0"], ["MAT-000632", "FG-610-EU", "RCP-610-02", "9.0"],
+  ["MAT-000641", "FG-620-US", "RCP-620-01", "48.0"], ["MAT-000102", "FG-620-US", "RCP-620-01", "6.0"],
 ];
 
 const goodById = Object.fromEntries(goods.map(([id, description, plant, salesOrg, components]) => [id, { id, description, plant, salesOrg, components }]));
@@ -124,6 +141,12 @@ const qualifications = [
   ["QLF-US-52", "PolyFill 150 / Carrier resin CR-5 qualification (NA)", "FG-150-US", "MAT-000233", "CR-5", "na__c", "2020-11-30", "Qualified with carrier resin CR-5. Packaging format is not part of the qualification; grade changes require melt-flow testing."],
   ["QLF-EU-22", "PolyFill 150 / Carrier resin CR-5 qualification (EMEA)", "FG-150-EU", "MAT-000233", "CR-5", "emea__c", "2021-04-12", "Qualified for EMEA with carrier resin CR-5. Packaging format is not part of the qualification."],
   ["QLF-US-53", "Navy 725 / Resin R-52 qualification (NA)", "FG-725-US", "MAT-000503", "R-52", "na__c", "2022-08-29", "Qualified with Resin R-52. Resin changes require gloss and set-off testing."],
+  ["QLF-US-60", "TackMelt 510 / EVA copolymer EV-28 qualification (NA)", "FG-510-US", "MAT-000521", "EV-28", "na__c", "2022-04-11", "Qualified with EV-28 (28% vinyl acetate). A grade change requires peel, open-time and heat-resistance testing."],
+  ["QLF-EU-30", "TackMelt 510 / EVA copolymer EV-28 qualification (EMEA)", "FG-510-EU", "MAT-000521", "EV-28", "emea__c", "2022-11-07", "Qualified for EMEA with EV-28 (28% vinyl acetate). A grade change requires requalification and a food-packaging migration review."],
+  ["QLF-US-61", "TackMelt 510 / Resin R-52 qualification (NA)", "FG-510-US", "MAT-000503", "R-52", "na__c", "2022-04-11", "Qualified with Resin R-52 as tackifier. Resin changes require tack and peel testing."],
+  ["QLF-US-62", "FlexSeal 610 / Silicone polymer SP-80 qualification (NA)", "FG-610-US", "MAT-000631", "SP-80", "na__c", "2021-09-13", "Qualified with SP-80 made at the Leuna plant. A production site change requires requalification."],
+  ["QLF-EU-31", "FlexSeal 610 / Silicone polymer SP-80 qualification (EMEA)", "FG-610-EU", "MAT-000631", "SP-80", "emea__c", "2022-01-24", "Qualified for EMEA with SP-80 made at the Leuna plant. A production site change requires requalification and a REACH check of the new site."],
+  ["QLF-US-63", "RoofGuard 620 / PU prepolymer PU-12 qualification (NA)", "FG-620-US", "MAT-000641", "PU-12", "na__c", "2023-03-20", "Qualified with PU-12. Prepolymer changes require cure-speed and weathering tests."],
   ["QLF-EU-11", "SunGuard 170 / Antioxidant AO-12 qualification (EMEA)", "FG-170-EU", "MAT-000112", "AO-12", "emea__c", "2022-07-25", "Qualified for EMEA with AO-12. Packaging format is not part of the qualification."],
 ];
 
@@ -134,8 +157,8 @@ export const qms = {
 
 export const regulatory = {
   rules: [
-    { ruleId: "REG-US-02", market: "US", changeType: "FORMULATION", appliesTo: "Coatings, inks and plastic additives", noticeDays: 60, effectiveFrom: "2024-01-01", requirement: "Customer product change notice under contract terms. No agency filing is needed for a raw-material substitution at this level." },
-    { ruleId: "REG-EU-07", market: "EU", changeType: "FORMULATION", appliesTo: "Coatings, inks and plastic additives", noticeDays: 90, effectiveFrom: "2023-07-01", requirement: "Notify EMEA customers in writing before a formulation change ships. Regulatory Affairs reviews REACH registration impact first." },
+    { ruleId: "REG-US-02", market: "US", changeType: "FORMULATION", appliesTo: "Coatings, inks, plastic additives, adhesives and sealants", noticeDays: 60, effectiveFrom: "2024-01-01", requirement: "Customer product change notice under contract terms. No agency filing is needed for a raw-material substitution at this level." },
+    { ruleId: "REG-EU-07", market: "EU", changeType: "FORMULATION", appliesTo: "Coatings, inks, plastic additives, adhesives and sealants", noticeDays: 90, effectiveFrom: "2023-07-01", requirement: "Notify EMEA customers in writing before a formulation change ships. Regulatory Affairs reviews REACH registration impact first." },
     { ruleId: "REG-US-05", market: "US", changeType: "SITE", appliesTo: "All products", noticeDays: 90, effectiveFrom: "2024-01-01", requirement: "Customer notice for a change of raw-material manufacturing site, with the new site's certificate of analysis." },
     { ruleId: "REG-EU-09", market: "EU", changeType: "SITE", appliesTo: "All products", noticeDays: 120, effectiveFrom: "2023-07-01", requirement: "Notify EMEA customers of a manufacturing site change. Regulatory Affairs confirms the new site's REACH registration covers the substance." },
     { ruleId: "REG-US-08", market: "US", changeType: "PACKAGING", appliesTo: "All products", noticeDays: 0, effectiveFrom: "2024-01-01", requirement: "No customer notice required for a packaging-only change. Update the shipping specification." },

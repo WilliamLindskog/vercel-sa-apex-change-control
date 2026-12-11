@@ -12,8 +12,10 @@ import { DAY, daysUntil } from "./case";
 // - AI cost and AI mistakes caught: measured in the AI test set (evals/results/latest.json).
 // - Effort and rate: stated assumptions, shown on the page.
 
-export const productLines = ["Coatings", "Plastics", "Inks"] as const;
+export const productLines = ["Coatings", "Plastics", "Inks", "Adhesives", "Sealants"] as const;
 export type ProductLine = (typeof productLines)[number];
+// The workspace has been in use since August 2026; cases before that were handled by email and spreadsheets.
+export const workspaceSince = "2026-08";
 export const periods = { q3: "Q3 2026", q4: "Q4 2026", ytd: "2026 to date" } as const;
 export type Period = keyof typeof periods;
 
@@ -33,29 +35,37 @@ type Mode = "manual" | "workspace";
 type Row = [string, string, ProductLine, string, string, number, number, number];
 const manual: Row[] = [
   ["SCC-2026-003", "Resin R-40", "Coatings", "2026-01-08", "2026-01-26", 3, 1, 0],
+  ["SCC-2026-004", "Hot-melt resin HM-3", "Adhesives", "2026-01-14", "2026-02-03", 2, 1, 0],
   ["SCC-2026-005", "Talc T-7", "Plastics", "2026-01-19", "2026-02-02", 2, 0, 0],
   ["SCC-2026-007", "Pigment PY-74", "Inks", "2026-02-04", "2026-02-25", 4, 1, 0],
   ["SCC-2026-009", "Wax W-180", "Coatings", "2026-02-23", "2026-03-09", 1, 0, 0],
+  ["SCC-2026-010", "Silicone oil SO-5", "Sealants", "2026-03-02", "2026-03-20", 3, 1, 0],
   ["SCC-2026-011", "Stabiliser S-2", "Plastics", "2026-03-10", "2026-03-27", 3, 1, 0],
   ["SCC-2026-013", "Binder X-12", "Coatings", "2026-03-30", "2026-04-13", 2, 0, 0],
   ["SCC-2026-015", "Varnish V-9", "Inks", "2026-04-15", "2026-05-06", 5, 2, 0],
+  ["SCC-2026-016", "Acrylic emulsion AE-40", "Adhesives", "2026-04-22", "2026-05-08", 2, 0, 0],
   ["SCC-2026-017", "Filler F-3", "Plastics", "2026-05-04", "2026-05-15", 1, 0, 0],
   ["SCC-2026-019", "Dispersant PD-2", "Coatings", "2026-05-26", "2026-06-12", 3, 1, 0],
   ["SCC-2026-021", "Pigment PR-57", "Inks", "2026-06-09", "2026-06-24", 2, 0, 0],
+  ["SCC-2026-022", "Plasticiser DINP-7", "Sealants", "2026-06-15", "2026-07-03", 4, 1, 0],
   ["SCC-2026-023", "Slip agent E-5", "Plastics", "2026-06-29", "2026-07-17", 4, 1, 0],
   ["SCC-2026-025", "Matting agent M-1", "Coatings", "2026-07-13", "2026-07-27", 2, 0, 0],
 ];
 const workspace: Row[] = [
   ["SCC-2026-027", "Silica SX-4", "Coatings", "2026-08-03", "2026-08-05", 2, 0, 1],
+  ["SCC-2026-028", "Tackifier TK-2", "Adhesives", "2026-08-18", "2026-08-20", 2, 0, 0],
   ["SCC-2026-029", "Antioxidant AO-12", "Plastics", "2026-08-11", "2026-08-12", 0, 0, 0],
   ["SCC-2026-030", "Pigment PB-7", "Inks", "2026-08-24", "2026-08-26", 3, 0, 0],
   ["SCC-2026-031", "Wax W-200", "Coatings", "2026-09-01", "2026-09-03", 1, 0, 1],
+  ["SCC-2026-032", "Fumed silica FS-1", "Sealants", "2026-09-14", "2026-09-16", 3, 0, 1],
   ["SCC-2026-033", "Dispersant PD-4", "Coatings", "2026-09-02", "2026-09-04", 4, 0, 1],
   ["SCC-2026-034", "UV absorber U-3", "Plastics", "2026-09-21", "2026-09-22", 2, 0, 0],
   ["SCC-2026-035", "Varnish V-12", "Inks", "2026-10-05", "2026-10-08", 3, 0, 1],
   ["SCC-2026-036", "Talc T-9", "Plastics", "2026-10-14", "2026-10-15", 1, 0, 0],
   ["SCC-2026-037", "Resin R-44", "Coatings", "2026-10-16", "2026-10-18", 2, 0, 0],
   ["SCC-2026-039", "Pigment PY-83", "Inks", "2026-11-02", "2026-11-04", 2, 0, 1],
+  ["SCC-2026-047", "Acrylic emulsion AE-41", "Adhesives", "2026-11-16", "2026-11-17", 1, 0, 0],
+  ["SCC-2026-048", "Plasticiser DINP-9", "Sealants", "2026-11-17", "2026-11-19", 2, 0, 1],
 ];
 
 const days = (from: string, to: string) => Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / DAY));

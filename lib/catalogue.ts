@@ -17,6 +17,11 @@ const materialPlain: Record<string, string> = {
   "MAT-000102": "the white pigment that makes paint opaque",
   "MAT-000233": "the plastic that carries additives into pellets",
   "MAT-000503": "binds sheetfed ink and makes it dry glossy",
+  "MAT-000521": "the polymer that gives hot-melt glue its strength",
+  "MAT-000631": "the rubbery base of silicone sealant",
+  "MAT-000544": "the water-based glue in label adhesive",
+  "MAT-000632": "thickens sealant so it stays put in a joint",
+  "MAT-000641": "the base that cures into flexible roof sealant",
 };
 
 const productPlain: Record<string, string> = {
@@ -34,6 +39,10 @@ const productPlain: Record<string, string> = {
   "FG-720": "Yellow ink for cartons",
   "FG-430": "Tough paint for machines and tractors",
   "FG-190": "Keeps plastic pipes stable while they are made",
+  "FG-510": "Hot-melt glue that seals cartons and cases",
+  "FG-540": "Glue for paper labels on bottles and jars",
+  "FG-610": "Silicone sealant for windows and bathrooms",
+  "FG-620": "Weatherproof sealant for flat roofs",
 };
 
 const family = (finishedGood: string) => finishedGood.split("-").slice(0, 2).join("-");

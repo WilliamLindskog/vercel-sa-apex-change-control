@@ -7,7 +7,7 @@ import type { ReviewRole } from "./users";
 // Everything else (what actually uses the material, what is qualified, what customers must be told) comes
 // from Apex's systems at assessment time. Each case runs as its own durable workflow.
 export type ChangeType = "FORMULATION" | "SITE" | "PACKAGING";
-export type ProductLine = "Coatings" | "Plastics" | "Inks";
+export type ProductLine = "Coatings" | "Plastics" | "Inks" | "Adhesives" | "Sealants";
 type StartStage = "new" | "review" | "ready" | "done";
 
 export type SupplierChange = {
@@ -41,6 +41,8 @@ export const lineTeam: Record<ProductLine, SupplierChange["team"]> = {
   Coatings: { lead: "peter", lab: "lisa", quality: "quinn", regulatory: "rachel" },
   Plastics: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
   Inks: { lead: "paula", lab: "lisa", quality: "quentin", regulatory: "rachel" },
+  Adhesives: { lead: "priya", lab: "lisa", quality: "quinn", regulatory: "rachel" },
+  Sealants: { lead: "priya", lab: "lisa", quality: "quinn", regulatory: "rachel" },
 };
 
 // The demo's starting cases. Each case's team follows from its product line.
@@ -136,6 +138,22 @@ export const supplierChanges: SupplierChange[] = ([
     candidates: ["FG-150-US", "FG-150-EU"],
     documents: docs("25 kg bags end 31 Mar 2027.", "Product unchanged; big-bag discharge station needed.", "14 Nov 2026"),
     start: { stage: "new" },
+  },
+  {
+    id: "SCC-2026-049", title: "EVA copolymer EV-28 grade change", supplier: "Baltic Polymers", material: "MAT-000521", materialName: "EVA copolymer EV-28", becomes: "EV-28B",
+    changeType: "FORMULATION", line: "Adhesives", received: "2026-11-24", deadline: "2027-05-31",
+    change: "Baltic Polymers replaces EV-28 with EV-28B, made with a new catalyst.", materialImpact: "Vinyl acetate content unchanged; melt index 10% higher, so the adhesive may set faster.",
+    candidates: ["FG-510-US", "FG-510-EU", "FG-540-US"],
+    documents: docs("EV-28 ends 31 May 2027; EV-28B replaces it.", "New catalyst; vinyl acetate 28%; melt index 10% higher. Not certified as equivalent.", "24 Nov 2026"),
+    start: { stage: "new" },
+  },
+  {
+    id: "SCC-2026-050", title: "Silicone polymer SP-80 site transfer", supplier: "Kestrel Silicones", material: "MAT-000631", materialName: "Silicone polymer SP-80", becomes: "Tarragona plant",
+    changeType: "SITE", line: "Sealants", received: "2026-11-26", deadline: "2027-06-30",
+    change: "SP-80 production moves from Leuna to Tarragona.", materialImpact: "Same recipe; viscosity specification unchanged; new siloxane feedstock supplier.",
+    candidates: ["FG-610-US", "FG-610-EU"],
+    documents: docs("Leuna output ends 30 Jun 2027; Tarragona supplies from then on.", "Tarragona batches meet the same viscosity and volatile-content specification; two validation lots attached.", "26 Nov 2026"),
+    start: { stage: "review" },
   },
 ] satisfies Omit<SupplierChange, "team">[]).map(change => ({ ...change, team: lineTeam[change.line] }));
 

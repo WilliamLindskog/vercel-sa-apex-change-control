@@ -122,7 +122,7 @@ export function shortMaterialName(sapName: string) {
   return at >= 0 ? parts.slice(0, at + 1).join(" ") : sapName;
 }
 
-export const lineOf = (hierarchy: string): ProductLine => (/coat/i.test(hierarchy) ? "Coatings" : /ink/i.test(hierarchy) ? "Inks" : "Plastics");
+export const lineOf = (hierarchy: string): ProductLine => (/coat/i.test(hierarchy) ? "Coatings" : /ink/i.test(hierarchy) ? "Inks" : /adhes/i.test(hierarchy) ? "Adhesives" : /seal/i.test(hierarchy) ? "Sealants" : "Plastics");
 
 // A real-looking letter, so the demo can be tried without one.
 export const sampleLetter = `ARCADIA PIGMENTS S.L.

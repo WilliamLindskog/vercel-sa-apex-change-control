@@ -126,7 +126,7 @@ export default function Brief() {
             <li><strong>Lisa</strong>, Lab Manager: technical assessment (lab-scale tests)</li>
             <li><strong>Quinn</strong>, Production & QC: quality assessment (production trial, QC tests)</li>
             <li><strong>Rachel</strong>, Regulatory Expert: regulatory assessment (compliance, customer notices)</li>
-            <li>Plus <strong>Paula</strong> and <strong>Quentin</strong> for Plastics and Inks</li>
+            <li>Plus <strong>Paula</strong> and <strong>Quentin</strong> for Plastics and Inks, and <strong>Priya</strong> for Adhesives and Sealants</li>
           </ul>
         </div>
         <ol className="steps-list">
