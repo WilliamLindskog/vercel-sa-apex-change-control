@@ -1,10 +1,10 @@
 import { createHook, getWorkflowMetadata, getWritable } from "workflow";
 import { ApexConnectionError, type Scenario } from "@/lib/apex-systems";
 import { scenarioLabel } from "@/lib/demo-scenario";
-import { defaultNote, getChange, type CaseState, type LogEntry, type SignOff, type SupplierChange } from "@/lib/case";
+import { defaultNote, getChange, type CaseState, type LogEntry, type SendBack, type SignOff, type SupplierChange } from "@/lib/case";
 import { findUser, reviewOrder, type ReviewRole } from "@/lib/users";
 import type { Carried } from "@/lib/case-history";
-import { invalidateAssessment, recordAcceptance, recordRejection, rejectionFor } from "@/lib/case-rules";
+import { invalidateAssessment, recordAcceptance, recordRejection, rejectionFor, sendBackTarget } from "@/lib/case-rules";
 import { durableAssessment } from "./assessment";
 
 // One durable workflow run is one supplier-change case. It holds the case until people act on it:
@@ -21,6 +21,7 @@ export type CaseCommand =
   | { type: "assess"; by: string; actor?: string; requestId?: string; at: string; rulesOnly?: boolean; scenario?: Scenario }
   | { type: "sign"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; requestId?: string; note: string; at: string }
   | { type: "route"; runId?: string; version?: number; by: string; actor?: string; requestId?: string; to: string; at: string; notices?: NonNullable<CaseState["routed"]>["notices"] }
+  | { type: "sendBack"; runId?: string; version?: number; role: SignOff["role"]; reviewer: string; actor?: string; requestId?: string; reason: string; at: string }
   | { type: "close"; by: string; at: string };
 
 
@@ -135,7 +136,19 @@ async function applyRules(state: CaseState, command: Exclude<CaseCommand, { type
   if (command.type === "sign") {
     const signOff: SignOff = { role: command.role, reviewer: command.reviewer, note: command.note, at: command.at };
     await recordAudit(state.caseId, { event: "sign_off", actor: command.actor, ...signOff });
-    state = { ...state, signOffs: { ...state.signOffs, [command.role]: signOff }, log: [...state.log, { at: command.at, text: `${planName[command.role]} approved by ${command.reviewer}`, by: command.actor }] };
+    // Re-signing the step that was sent back answers the send-back.
+    const returned = state.returned?.to === command.role ? null : state.returned;
+    state = { ...state, returned, signOffs: { ...state.signOffs, [command.role]: signOff }, log: [...state.log, { at: command.at, text: `${planName[command.role]} approved by ${command.reviewer}`, by: command.actor }] };
+  }
+
+  if (command.type === "sendBack") {
+    const to = sendBackTarget(command.role);
+    const sendBack: SendBack = { from: command.role, to, by: command.reviewer, reason: command.reason, at: command.at };
+    await recordAudit(state.caseId, { event: "sent_back", actor: command.actor, ...sendBack });
+    // Sending back to a reviewer withdraws their sign-off, so they confirm again with the reason in hand.
+    const signOffs = to === "Product Manager" ? state.signOffs : { ...state.signOffs, [to]: null };
+    const who = to === "Product Manager" ? "the Product Manager" : `${to} (${planName[to].toLowerCase()})`;
+    state = { ...state, returned: sendBack, signOffs, log: [...state.log, { at: command.at, text: `Sent back to ${who} by ${command.reviewer}: ${command.reason}`, by: command.actor, kind: "returned" }] };
   }
 
   if (command.type === "route") {

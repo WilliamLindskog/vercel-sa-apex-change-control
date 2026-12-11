@@ -22,9 +22,10 @@ function stageOf(change: SupplierChange, state: CaseState | null): { stage: Stag
   if (state.assessing) return { stage: "assessing", blocked: false, step: 1 };
   if (!run) return { stage: "new", blocked: false, step: 1, waitingOn: team.lead };
   if (signed === reviewOrder.length && !blocked) return { stage: "ready", blocked: false, step: 5, waitingOn: team.lead };
+  if (state.returned?.to === "Product Manager") return { stage: "review", blocked: false, step: 2, waitingOn: team.lead, note: "Sent back" };
   const asked = run.assessment.openQuestions[0]?.owner;
   const owner = blocked ? (asked && asked !== "Product Manager" ? reviewer[asked] : team.lead) : reviewer[reviewOrder[signed]];
-  return { stage: "review", blocked, step: 2 + signed, waitingOn: owner, note: blocked ? "Record missing" : undefined };
+  return { stage: "review", blocked, step: 2 + signed, waitingOn: owner, note: blocked ? "Record missing" : state.returned ? "Sent back" : undefined };
 }
 
 // The case index: the demo's starting cases, which change rarely, so they are cached and tagged (Apex's case

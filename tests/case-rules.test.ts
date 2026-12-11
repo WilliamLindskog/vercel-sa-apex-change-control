@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { assignedActor, invalidateAssessment, recordAcceptance, recordRejection, rejectionFor } from "../lib/case-rules";
+import { assignedActor, invalidateAssessment, recordAcceptance, recordRejection, rejectionFor, sendBackTarget } from "../lib/case-rules";
 import type { CaseState, Finding, SignOff } from "../lib/case";
 import type { ReviewRole } from "../lib/users";
 
@@ -33,6 +33,29 @@ describe("sending the plan", () => {
   test("a missing record blocks Regulatory and the plan", () => {
     assert.match(rejectionFor(caseWith(["Technical", "Quality"], "uncertain"), sign("Regulatory")) ?? "", /record is missing/);
     assert.match(rejectionFor(caseWith(["Technical", "Quality", "Regulatory"], "uncertain"), route) ?? "", /record is missing/);
+  });
+});
+
+describe("sending back", () => {
+  const back = (role: ReviewRole) => ({ type: "sendBack" as const, role, reviewer: "Test", reason: "Needs the 2024 qualification data", at: "" });
+  test("goes one step back: Technical to the Product Manager, others to the reviewer before them", () => {
+    assert.equal(sendBackTarget("Technical"), "Product Manager");
+    assert.equal(sendBackTarget("Quality"), "Technical");
+    assert.equal(sendBackTarget("Regulatory"), "Quality");
+  });
+  test("only the reviewer whose turn it is can send back", () => {
+    assert.equal(rejectionFor(caseWith([]), back("Technical")), null);
+    assert.match(rejectionFor(caseWith([]), back("Quality")) ?? "", /not the Quality assessment's turn/);
+    assert.match(rejectionFor(caseWith(["Technical"]), back("Technical")) ?? "", /already signed off/);
+  });
+  test("not after the plan is sent", () => {
+    const sent = { ...caseWith(["Technical", "Quality", "Regulatory"]), routed: { by: "Test", to: "Purchasing", at: "" } };
+    assert.match(rejectionFor(sent, back("Regulatory")) ?? "", /already been sent/);
+  });
+  test("a case back with the Product Manager can't be signed until the check runs again", () => {
+    const returned = { ...caseWith([]), returned: { from: "Technical" as const, to: "Product Manager" as const, by: "Test", reason: "x", at: "" } };
+    assert.match(rejectionFor(returned, sign("Technical")) ?? "", /run again first/);
+    assert.equal(invalidateAssessment(returned).returned, null);
   });
 });
 

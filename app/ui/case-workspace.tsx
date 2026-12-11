@@ -16,7 +16,7 @@ import { scenarioLabel } from "@/lib/demo-scenario";
 // The case page reads top to bottom in three blocks: where the case is (process), which final products the
 // raw-material change touches (impact check), and what you should do now (next step, in case-next-step.tsx).
 
-type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "route"; notices?: CustomerNotice[] };
+type Command = { type: "assess" } | { type: "sign"; role: ReviewRole; note: string } | { type: "sendBack"; role: ReviewRole; reason: string } | { type: "route"; notices?: CustomerNotice[] };
 
 const viewLabel: Record<View, string> = { unassessed: "Not assessed", review: "In review", ready: "To send", routed: "Plan sent", blocked: "Blocked" };
 // Evidence grid columns: the three systems of record.
@@ -92,15 +92,16 @@ export function CaseWorkspace({ change, user, directory }: { change: SupplierCha
   const sources = run?.sources ?? change.documents;
   const sourceById = new Map(sources.map(s => [s.id, s]));
   const selected = findings.find(f => f.finishedGood === open) ?? null;
+  const returnedTo = state?.routed ? undefined : state?.returned?.to;
 
   // 1. Where the case is: six stages, each owned by a person. The three assessments are signed in order.
   const stagesView: { label: string; sub: string; done: boolean; blocked?: boolean; person?: User }[] = [
     { label: "Notice", sub: displayDate(change.received), done: true },
-    { label: "Impact check", sub: run ? (run.mode === "ai-gateway" ? "AI, checked by policy" : "Policy rules") : assessing ? "Running…" : "Not run", done: Boolean(run), person: lead },
+    { label: "Impact check", sub: returnedTo === "Product Manager" ? "Sent back" : run ? (run.mode === "ai-gateway" ? "AI, checked by policy" : "Policy rules") : assessing ? "Running…" : "Not run", done: Boolean(run) && returnedTo !== "Product Manager", person: lead },
     ...reviewOrder.map(review => {
       const signed = signOffs?.[review];
       const blocked = review === "Regulatory" && uncertain.length > 0 && !signed;
-      return { label: review, sub: signed ? `Signed ${stamp(signed.at)}` : blocked ? "Blocked" : person(review).name, done: Boolean(signed), blocked, person: person(review) };
+      return { label: review, sub: signed ? `Signed ${stamp(signed.at)}` : returnedTo === review ? "Sent back" : blocked ? "Blocked" : person(review).name, done: Boolean(signed), blocked, person: person(review) };
     }),
     { label: "Plan sent", sub: state?.routed ? stamp(state.routed.at) : "To Purchasing", done: Boolean(state?.routed), person: lead },
   ];
@@ -145,7 +146,7 @@ export function CaseWorkspace({ change, user, directory }: { change: SupplierCha
       <div className="cw-grid">
         {/* 3. What to do now: first in reading order, beside the impact check on wide screens. */}
         <NextStep key={`${user.id}:${run?.completedAt ?? "pending"}`} change={change} view={view} state={state} user={user} lead={lead} person={person} questions={questions} busy={busy} assessing={assessing} canRerun={user.id === lead.id && Boolean(run)}
-          onAssess={() => send({ type: "assess" })} onRoute={notices => send({ type: "route", notices })} onSign={(role, note) => send({ type: "sign", role, note })} />
+          onAssess={() => send({ type: "assess" })} onRoute={notices => send({ type: "route", notices })} onSign={(role, note) => send({ type: "sign", role, note })} onSendBack={(role, reason) => send({ type: "sendBack", role, reason })} />
 
         {/* 2. The impact check: every final product the raw-material change could touch, its status, notice and records. */}
         <section className={`cw-assess is-${view}`} aria-labelledby="assess-h" aria-busy={assessing}>

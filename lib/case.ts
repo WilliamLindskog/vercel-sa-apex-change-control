@@ -237,13 +237,20 @@ export type CaseState = {
   // and why. The page reads this to tell the person, instead of reading the history text. Missing on runs
   // started before it existed.
   outcomes?: Outcome[];
+  // An open send-back: a reviewer returned the case to the step before theirs, with a reason. It stays until
+  // that step acts again (the earlier reviewer re-signs, or the Product Manager re-runs the impact check).
+  returned?: SendBack | null;
 };
 
-export type Outcome = { requestId: string; action: "assess" | "sign" | "route"; accepted: boolean; reason?: string; by?: string; at: string; failed?: string };
+// Who a reviewer sends back to: the reviewer before them, or the Product Manager when Technical (the first) sends back.
+export type SendBackTarget = ReviewRole | "Product Manager";
+export type SendBack = { from: ReviewRole; to: SendBackTarget; by: string; reason: string; at: string };
+
+export type Outcome = { requestId: string; action: "assess" | "sign" | "route" | "sendBack"; accepted: boolean; reason?: string; by?: string; at: string; failed?: string };
 
 // One line of case history. by is the user ID of whoever acted (names can change; IDs don't);
 // it is missing for system events such as "Case opened" or a demo reset.
-export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" };
+export type LogEntry = { at: string; text: string; by?: string; kind?: "reset" | "rejected" | "failed" | "returned" };
 
 // A product without its family suffix, e.g. "Aeroshield 420".
 export const shortName = (product: string) => product.replace(/ \(eu\)$/i, "").replace(/ (Protective Coating|Plastic Additive)$/i, "");

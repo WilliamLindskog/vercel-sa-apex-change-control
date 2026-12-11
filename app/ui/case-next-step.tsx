@@ -27,14 +27,19 @@ const reviewTask: Record<ReviewRole, string> = {
 const joinNames = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 // One card that tells the signed-in person exactly what to do, or who the case is waiting for.
-export function NextStep({ change, view, state, user, lead, person, questions, busy, assessing, canRerun, onAssess, onRoute, onSign }: {
+export function NextStep({ change, view, state, user, lead, person, questions, busy, assessing, canRerun, onAssess, onRoute, onSign, onSendBack }: {
   change: SupplierChange; view: View; state: CaseState | null; user: User; lead: User; person: (who: ReviewRole | "Product Manager") => User;
   questions: { finishedGood: string; owner: ReviewRole | "Product Manager"; detail: string }[]; busy: boolean; assessing: boolean; canRerun: boolean;
-  onAssess: () => void; onRoute: (notices?: CustomerNotice[]) => void; onSign: (role: ReviewRole, note: string) => void;
+  onAssess: () => void; onRoute: (notices?: CustomerNotice[]) => void; onSign: (role: ReviewRole, note: string) => void; onSendBack: (role: ReviewRole, reason: string) => void;
 }) {
   const [note, setNote] = useState("");
   const [confirmingRerun, setConfirmingRerun] = useState(false);
+  const [sendingBack, setSendingBack] = useState(false);
+  const [reason, setReason] = useState("");
   const rerunTrigger = useRef<HTMLButtonElement>(null);
+  const sendBackTrigger = useRef<HTMLButtonElement>(null);
+  const returned = state?.returned ?? null;
+  const backWithLead = view === "review" && returned?.to === "Product Manager";
   const signedNames = reviewOrder.filter(review => state?.signOffs[review]).map(review => person(review).name.split(" ")[0]);
   const rerunConsequence = [
     signedNames.length ? `${joinNames(signedNames)} will need to sign again.` : "Nobody has signed yet, so no sign-offs are cleared.",
@@ -51,6 +56,7 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
   else if (assessing) { owner = lead; task = "The impact check is reading Apex's systems."; }
   else if (view === "unassessed") { owner = lead; task = "Run the impact check to see which final products and markets use this raw material."; action = <button className="btn btn-primary" onClick={onAssess} disabled={busy}>Run impact check</button>; }
   else if (view === "blocked") { owner = person(questions[0]?.owner ?? "Regulatory"); task = questions[0]?.detail ?? "Resolve the missing record."; }
+  else if (backWithLead) { owner = lead; task = "The impact check was sent back. Resolve the issue below, then run the impact check again so the reviewers sign against fresh evidence."; action = <button className="btn btn-primary" onClick={onAssess} disabled={busy}>Run impact check again</button>; }
   else if (view === "review") { signRole = reviewOrder.find(review => !state.signOffs[review]) ?? null; owner = signRole ? person(signRole) : lead; task = signRole ? reviewTask[signRole] : ""; }
   else if (view === "ready") { owner = lead; task = "All three plans are approved. Send the testing and customer-notice plan to Purchasing and Customer Service."; action = <SendPlan change={change} findings={state.assessment?.assessment.findings ?? []} busy={busy} onSend={onRoute} />; }
   else { owner = lead; task = `Plan sent to Purchasing and Customer Service ${state.routed ? stamp(state.routed.at) : ""}. ${lead.name.split(" ")[0]} follows up on testing and notices.`; }
@@ -70,10 +76,30 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
   ] });
   const suggested = signRole ? defaultNote(signRole, state?.assessment?.assessment.findings ?? [], change) : "";
   if (signRole && isMe) {
+    const role = signRole;
+    const target = reviewOrder[reviewOrder.indexOf(role) - 1];
+    const targetName = person(target ?? "Product Manager").name.split(" ")[0];
+    const sendBackConsequence = target
+      ? `${targetName}'s ${target} sign-off will be withdrawn, and the case goes back to them with your reason.`
+      : `The case goes back to ${targetName} with your reason, to re-run the impact check before anyone signs.`;
+    const reasonOk = reason.trim().length >= 10;
     action = <div className="cw-sign">
       <label htmlFor="sign-note" className="visually-hidden">Plan note</label>
       <textarea id="sign-note" rows={3} value={note || suggested} onChange={event => setNote(event.target.value)} />
-      <button className="btn btn-primary" onClick={() => onSign(signRole!, note || suggested)} disabled={busy}>{busy ? "Recording…" : approveLabel[signRole]}</button>
+      <div className="cw-sign-actions">
+        <button className="btn btn-primary" onClick={() => onSign(role, note || suggested)} disabled={busy || sendingBack}>{busy ? "Recording…" : approveLabel[role]}</button>
+        <button ref={sendBackTrigger} className="btn btn-secondary" onClick={() => setSendingBack(open => !open)} aria-expanded={sendingBack} aria-controls="sendback-form" disabled={busy}>Send back to {targetName}</button>
+      </div>
+      {sendingBack && <form id="sendback-form" className="cw-confirm" aria-labelledby="sendback-msg" onSubmit={event => { event.preventDefault(); if (reasonOk) { setSendingBack(false); onSendBack(role, reason.trim()); setReason(""); } }}>
+        <p id="sendback-msg">{sendBackConsequence}</p>
+        <label htmlFor="sendback-reason" className="cw-label">Reason</label>
+        <textarea id="sendback-reason" rows={3} value={reason} maxLength={600} autoFocus aria-describedby="sendback-hint" placeholder={target ? `What does ${targetName} need to change in the ${target.toLowerCase()} plan?` : "What is wrong or missing in the impact check?"} onChange={event => setReason(event.target.value)} />
+        <p id="sendback-hint" className="cw-hint">{reasonOk ? `${reason.trim().length}/600` : "At least 10 characters, so the next person knows what to fix."}</p>
+        <div className="cw-confirm-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => { setSendingBack(false); sendBackTrigger.current?.focus(); }}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !reasonOk}>Send back</button>
+        </div>
+      </form>}
     </div>;
   } else if (!isMe) {
     // Not your turn: no action here (switch people from the account menu). Show what happened lately instead.
@@ -87,6 +113,10 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
       <span><strong>{owner.name}</strong><span>{owner.title}</span></span>
     </div>
     <p className="cw-next-task">{task}</p>
+    {returned && !state?.routed && <figure className="cw-returned">
+      <figcaption>Sent back by {returned.by} <time dateTime={returned.at}>{stamp(returned.at)}</time></figcaption>
+      <blockquote>{returned.reason}</blockquote>
+    </figure>}
     {action}
     {state?.routed?.notices && <details className="cw-sent-notices">
       <summary>Customer notices sent ({state.routed.notices.length})</summary>
@@ -97,7 +127,7 @@ export function NextStep({ change, view, state, user, lead, person, questions, b
       <h3 className="cw-label">Latest</h3>
       <ol>{state.log.slice(-3).reverse().map((entry, i) => <li key={i}><time>{stamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
     </div>}
-    {canRerun && !assessing && state && <div className="cw-rerun">
+    {canRerun && !assessing && !backWithLead && state && <div className="cw-rerun">
       <button ref={rerunTrigger} className="btn btn-secondary" onClick={() => setConfirmingRerun(open => !open)} aria-expanded={confirmingRerun} aria-controls="rerun-confirm" disabled={busy}>{state.routed ? "Reopen and check again" : "Run the impact check again"}</button>
       {confirmingRerun && <div id="rerun-confirm" className="cw-confirm" role="group" aria-labelledby="rerun-msg">
         <p id="rerun-msg">{rerunConsequence}</p>
