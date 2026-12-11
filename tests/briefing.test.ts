@@ -38,3 +38,11 @@ test("a missed notice is said plainly, and sorts first", () => {
 test("sent and running cases, and other people's cases, are left out", () => {
   assert.deepEqual(briefingFor("peter", [card({ stage: "done", waitingOn: undefined }), card({ stage: "assessing", waitingOn: undefined }), card({ people: ["paula", "lisa", "quinn", "rachel"], noticeBy: "2026-12-11" })], now), []);
 });
+
+test("a case sent back says so, for the reviewer and for the lead", () => {
+  const [lisa] = briefingFor("lisa", [card({ note: "Sent back" })], now);
+  assert.match(lisa.text, /^It was sent back to you\. Read the reason and sign again\./);
+  const [peter] = briefingFor("peter", [card({ note: "Sent back", waitingOn: "peter" })], now);
+  assert.match(peter.text, /run the impact check again/);
+  assert.doesNotMatch(lisa.text + peter.text, /Your sign-off is next/);
+});

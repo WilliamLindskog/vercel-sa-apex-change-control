@@ -212,7 +212,7 @@ export function CaseWorkspace({ change, user, directory }: { change: SupplierCha
       {state && <details className="cw-history">
         <summary>Case history <span>{state.log.length} {state.log.length === 1 ? "entry" : "entries"}</span></summary>
         <ol>{state.log.map((entry, i) => ({ entry, i })).reverse().map(({ entry, i }) =>
-          <li key={i} className={entry.kind === "reset" || entry.kind === "mango" ? `is-${entry.kind}` : undefined}><time dateTime={entry.at}>{fullStamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
+          <li key={i} className={entry.kind === "reset" || entry.kind === "mango" || entry.kind === "returned" ? `is-${entry.kind}` : undefined}><time dateTime={entry.at}>{fullStamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>
       </details>}
     </main>
 
